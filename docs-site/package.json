@@ -68,6 +68,6 @@
     "shell-quote": "^1.12.0",
     "tinypool": "^2.2.0",
     "katex": "^0.19.0",
-    "postcss-selector-parser": "^7.1.6"
+    "postcss-selector-parser": "^7.2.1"
   }
 }
