@@ -26,7 +26,7 @@ build steps in this repository if you want to check what you are running.
 The installer needs no choices. It puts Weir in `%LocalAppData%\Weir`, adds a Start Menu and desktop
 shortcut, and starts Weir.
 
-## 3. Answer two questions
+## 3. Answer three questions
 
 The first time Weir starts, it asks three things, one after the other.
 

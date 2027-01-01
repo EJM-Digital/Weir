@@ -503,6 +503,29 @@ public sealed class TrayUpdateRequestsTests : IDisposable
         Assert.Equal(("failed", false, "9.9.9", "There is no newer version of Weir to download."), ReadState());
     }
 
+    [Theory(Timeout = 30_000)]
+    [InlineData((int)UpdateMode.Auto, (int)UpdateMode.NotifyOnly, false)]
+    [InlineData((int)UpdateMode.NotifyOnly, (int)UpdateMode.DownloadOnly, true)]
+    public async Task A_change_of_update_mode_counts_from_the_next_check_without_a_restart(int atStart, int now, bool downloads)
+    {
+        var service = new FakeUpdateService();
+        var chosen = new UpdateSettings { Mode = (UpdateMode)atStart, CheckOnStartup = false, CheckIntervalMinutes = 0 };
+        var updates = new TrayUpdates(
+            service,
+            _home.Path,
+            chosen,
+            new UpdateCallbacks(OnUi: action => action(), Changed: () => { }, Announce: _announced.Enqueue, ApplyNow: () => _appliedNow.TrySetResult()),
+            _clock,
+            _shutdown.Token,
+            () => chosen);
+
+        chosen = new UpdateSettings { Mode = (UpdateMode)now, CheckOnStartup = false, CheckIntervalMinutes = 0 };
+        await updates.CheckAsync();
+
+        Assert.Equal(downloads, service.IsDownloaded);
+        Assert.Null(updates.IdleWatch);
+    }
+
     // The tray tells the menu of every change; the one that finds the tray idle again ends a check or download.
     private async Task<UpdateMenuAction> NextChangeAsync() =>
         await _changes.Reader.ReadAsync().AsTask().WaitAsync(FinishCeiling);

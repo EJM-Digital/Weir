@@ -217,6 +217,21 @@ public sealed class ProcessingJobProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task A_missing_folder_is_named_and_the_message_says_what_happens_next()
+    {
+        await _db.Store.EnqueueOrGetAsync("a", "processing.test.bad.v1", maxAttempts: 3);
+        var missing = ProcessingLibraryFolders.Missing("Films", "output", "E:/Converted");
+        var processor = _db.Processor([new DelegateHandler("processing.test.bad.v1", _ => throw new WorkflowFoldersException(missing))]);
+
+        await processor.ProcessOneAsync("w", now: T0);
+
+        Assert.StartsWith(
+            "Weir job failed: Weir cannot find the output folder of the Films workflow (E:/Converted). Check that it exists and that its drive is connected. Weir will try this job again shortly.",
+            (await _db.Store.GetAsync(1))!.LastError,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_handler_failure_is_logged_as_a_sentence_with_the_tools_text_only_in_the_exception()
     {
         await _db.Store.EnqueueOrGetAsync("u", "processing.test.unreadable.v1", maxAttempts: 1);

@@ -29,6 +29,9 @@ internal sealed class WatchedFileDecider
         _outputFolderProblem = new Lazy<string?>(() => WatchedFolderScanOps.OutputFolderProblem(scan.Paths.OutputFolder, scan.Files));
     }
 
+    /// <summary>The sample clips among everything the scan found, told apart before the first file is looked at.</summary>
+    public IReadOnlySet<string> Samples { get; set; } = new HashSet<string>();
+
     /// <summary>
     /// A row whose outcome stands and whose file has not changed: it is only marked seen, or a failed file whose retry is due
     /// is queued again. Null when the file needs a closer look.
@@ -165,6 +168,12 @@ internal sealed class WatchedFileDecider
         if (LibraryAdmission.Rejection(rel, Path.GetFileName(file.FullPath), facts, _scan.Rules) is { } rejection)
         {
             return Rejected(decision, write, file.FullPath, rejection);
+        }
+
+        // Once its film is cleaned and gone there is nothing beside the clip to tell it by, so a clip stays one.
+        if (Samples.Contains(rel) || (current?.SkipKind == SkipKinds.SampleClip && current.SizeBytes == file.SizeBytes))
+        {
+            return Rejected(decision, write, file.FullPath, new LibraryAdmissionRejection(SampleClips.Reason, "skipped_sample_clip", SkipKinds.SampleClip));
         }
 
         if (dispatch.Verdict != WatchedFileDispatchOutcome.Proceed || !_queuedThisRun.Add(rel) || _lookups.ActivePasses.Contains(rel))

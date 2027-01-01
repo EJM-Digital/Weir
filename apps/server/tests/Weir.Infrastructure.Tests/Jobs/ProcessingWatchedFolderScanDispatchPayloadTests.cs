@@ -42,7 +42,7 @@ public sealed class ProcessingWatchedFolderScanDispatchPayloadTests
     {
         var failure = await HandleAsync(payload);
 
-        var refusal = Assert.IsType<InvalidOperationException>(failure);
+        var refusal = Assert.IsType<WorkflowFoldersException>(failure);
         Assert.StartsWith($"The {label} workflow has no watched folder", refusal.Message, StringComparison.Ordinal);
     }
 

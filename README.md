@@ -92,6 +92,7 @@ docker run -d \
   -v "$(pwd)/weir-data:/data/weir" \
   -v /srv/media:/media \
   --restart unless-stopped \
+  --stop-timeout 40 \
   ghcr.io/ejm-digital/weir:1.0.0-rc.28
 ```
 

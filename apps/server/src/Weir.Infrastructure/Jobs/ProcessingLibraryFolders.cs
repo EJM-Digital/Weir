@@ -11,6 +11,10 @@ public sealed record ProcessingLibraryFolderRow(long Id, string MediaType, int D
 /// </summary>
 public static class ProcessingLibraryFolders
 {
+    /// <summary>What to say when one of a workflow's folders is not there: which one, where Weir looked, and the usual causes.</summary>
+    public static string Missing(string workflow, string which, string path) =>
+        $"Weir cannot find the {which} folder of the {workflow} workflow ({path}). Check that it exists and that its drive is connected.";
+
     /// <summary>Every library, ordered by <c>display_order</c> then <c>id</c>.</summary>
     public static List<ProcessingLibraryFolderRow> List(SqliteConnection connection, SqliteTransaction? transaction)
     {

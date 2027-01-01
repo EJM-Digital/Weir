@@ -4,6 +4,7 @@ using Weir.Core.MediaManagers;
 using Weir.Core.Processing;
 using Weir.Core.Rules;
 using Weir.Infrastructure.IO;
+using Weir.Infrastructure.Jobs;
 
 namespace Weir.Infrastructure.Processing.RemuxPass;
 
@@ -192,7 +193,7 @@ public static class RemuxPassPaths
         var watched = Resolve(watchedRaw);
         if (!files.DirectoryExists(watched))
         {
-            return (null, $"The {label} workflow's watched folder must be an existing directory.");
+            return (null, ProcessingLibraryFolders.Missing(label, "watched", watched));
         }
 
         var (workRaw, workIsDefault) = EffectiveWorkFolder(library, weirHome);
@@ -208,7 +209,7 @@ public static class RemuxPassPaths
         var output = Resolve(outputRaw);
         if (!files.DirectoryExists(output))
         {
-            return (null, $"The {label} workflow's output folder must be an existing directory.");
+            return (null, ProcessingLibraryFolders.Missing(label, "output", output));
         }
 
         if (SameOrNested(work, output))
@@ -228,7 +229,7 @@ public static class RemuxPassPaths
 
         if (!workIsDefault && !files.DirectoryExists(work))
         {
-            return (null, $"The {label} workflow's work/temp folder must be an existing directory when set to a custom path.");
+            return (null, ProcessingLibraryFolders.Missing(label, "work", work));
         }
 
         return (new ProcessingPathRuntime

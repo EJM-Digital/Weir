@@ -175,6 +175,8 @@ public sealed class FailureMessagesTests
     public static TheoryData<Exception, string, ExceptionCategory> DotNetFailures() => new()
     {
         { new AlreadyRecordedFailureException("shown already"), AlreadyRecordedFailureException.FailureTypeName, ExceptionCategory.Other },
+        { new WorkflowFoldersException("no folder", new IOException("gone")), "WorkflowFolders", ExceptionCategory.Filesystem },
+        { new WorkflowFoldersException(), "WorkflowFolders", ExceptionCategory.Filesystem },
         { new FileNotFoundException("gone"), "FileNotFoundError", ExceptionCategory.Filesystem },
         { new DirectoryNotFoundException("gone"), "FileNotFoundError", ExceptionCategory.Filesystem },
         { new UnauthorizedAccessException("denied"), "PermissionError", ExceptionCategory.Filesystem },

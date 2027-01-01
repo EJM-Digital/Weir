@@ -26,7 +26,6 @@ public static class FileStateDecision
         DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(library);
-        var scopeWord = library.MediaType == ProcessingMediaScopes.Tv ? "TV episodes" : "Movies";
 
         if (!library.Enabled)
         {
@@ -77,6 +76,6 @@ public static class FileStateDecision
                 BlockedByConnection: blockedByConnection);
         }
 
-        return new FileStateVerdict(ProcessingFileStatuses.Unprocessed, $"Ready to process as part of {scopeWord}.");
+        return new FileStateVerdict(ProcessingFileStatuses.Unprocessed, $"Ready for the {library.Name} workflow to clean.");
     }
 }

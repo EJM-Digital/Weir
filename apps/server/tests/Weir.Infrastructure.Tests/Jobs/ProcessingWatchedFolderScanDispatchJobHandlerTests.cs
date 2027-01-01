@@ -88,7 +88,7 @@ public sealed class ProcessingWatchedFolderScanDispatchJobHandlerTests
         var libraryId = await CreateLibraryAsync(store, store.Home.Join("watch"), store.Home.Join("out"));
         await store.Execute($"UPDATE libraries SET watched_folder = '' WHERE id = {libraryId}");
 
-        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => RunScanAsync(handler, jobs, libraryId, enqueueRemuxJobs: true));
+        var failure = await Assert.ThrowsAsync<WorkflowFoldersException>(() => RunScanAsync(handler, jobs, libraryId, enqueueRemuxJobs: true));
 
         Assert.Contains("has no watched folder set", failure.Message, StringComparison.Ordinal);
     }

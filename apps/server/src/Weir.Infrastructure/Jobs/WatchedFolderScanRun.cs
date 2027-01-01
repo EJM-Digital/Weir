@@ -49,6 +49,7 @@ internal sealed class WatchedFolderScanRun
 
     public async Task RunAsync(IReadOnlyList<WatchedMediaFile> listed, CancellationToken cancellationToken)
     {
+        _decider.Samples = SampleClips.Among([.. listed.Select(entry => (WatchedFolderScanOps.RelativePosixPathUnderWatched(_scan.Paths.WatchedFolder, entry.FullPath), entry.SizeBytes))]);
         foreach (var entry in listed)
         {
             cancellationToken.ThrowIfCancellationRequested();
