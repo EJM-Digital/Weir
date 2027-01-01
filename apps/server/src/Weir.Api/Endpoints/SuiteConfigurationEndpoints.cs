@@ -193,7 +193,10 @@ internal sealed class SuiteConfigurationEndpointHandlers
         var uow = await request.DbAsync().ConfigureAwait(false);
         try
         {
+            var before = await _backups.SnapshotAsync(uow).ConfigureAwait(false);
             await _bundle.ApplyAsync(uow, bundle, _zones, request.Options.WeirHome, backupPassword).ConfigureAwait(false);
+            // Saved once the restore is accepted and before it is kept, so there is always a way back to the settings it replaced.
+            await _backups.WriteAsync(uow, before, BackupSource.BeforeRestore).ConfigureAwait(false);
         }
         catch (WireValueException exception)
         {

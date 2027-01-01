@@ -48,6 +48,18 @@ public static class CleanedSources
     public static Task<CleanedEarlier?> FindForMissingOriginalAsync(UnitOfWork uow, long libraryId, string relativePath) =>
         FindAsync(uow, libraryId, relativePath, _ => true, answerFromCollected: true);
 
+    /// <summary>Whether Weir wrote a copy for this path from a source that is not the file there now.</summary>
+    public static async Task<bool> WasReplacedAsync(UnitOfWork uow, long libraryId, string watchedFolder, string relativePath)
+    {
+        ArgumentNullException.ThrowIfNull(uow);
+        var recorded = await uow.QuerySingleAsync(
+            "SELECT source_size, source_mtime_ns FROM handbacks WHERE library_id = $library AND relative_path = $path AND source_size IS NOT NULL AND source_mtime_ns IS NOT NULL",
+            reader => new RecordedSource(reader.GetInt64(0), reader.GetInt64(1)),
+            ("$library", libraryId),
+            ("$path", relativePath)).ConfigureAwait(false);
+        return recorded is not null && !SourceIsUnchanged(watchedFolder, relativePath, recorded);
+    }
+
     /// <summary>The source a copy was cleaned from, as the hand-back row recorded it; null when it did not.</summary>
     private sealed record RecordedSource(long? SizeBytes, long? ModifiedTimeNs);
 

@@ -14,30 +14,41 @@ namespace Weir.Infrastructure.Settings;
 /// <summary>A <c>suite_configuration_backup</c> row.</summary>
 public sealed record ConfigurationBackupRecord(long Id, Timestamp CreatedAt, string FileName, long SizeBytes, BackupSource? MadeBy, bool SecretsSealed = false);
 
-/// <summary>Who made a backup: the schedule, or a person pressing "Back up now".</summary>
+/// <summary>A backup's contents before they are saved.</summary>
+public sealed record ConfigurationSnapshot(byte[] Payload, bool SecretsSealed);
+
+/// <summary>Who made a backup: the schedule, a person pressing "Back up now", or Weir itself before a restore replaced the settings.</summary>
 public enum BackupSource
 {
     Schedule,
     Manual,
+    BeforeRestore,
 }
 
 /// <summary>How a <see cref="BackupSource"/> is written in the database and on the wire.</summary>
 public static class BackupSourceText
 {
-    public static string ToText(this BackupSource source) => source == BackupSource.Manual ? "manual" : "schedule";
+    public static string ToText(this BackupSource source) => source switch
+    {
+        BackupSource.Manual => "manual",
+        BackupSource.BeforeRestore => "before_restore",
+        _ => "schedule",
+    };
 
     /// <summary>Null for text that names no source: a backup made before the source was kept.</summary>
     public static BackupSource? FromText(string? text) => text switch
     {
         "schedule" => BackupSource.Schedule,
         "manual" => BackupSource.Manual,
+        "before_restore" => BackupSource.BeforeRestore,
         _ => null,
     };
 }
 
 /// <summary>
 /// Automatic configuration snapshots on disk: writing, listing and pruning them, and the scheduled tick
-/// that writes one when it is due. The newest <see cref="MaxFiles"/> are kept.
+/// that writes one when it is due. The newest <see cref="MaxFiles"/> are kept, and beside them the newest one Weir took before a
+/// restore, so restoring never pushes out a backup somebody meant to keep.
 /// </summary>
 public sealed class ConfigurationBackups
 {
@@ -114,14 +125,27 @@ public sealed class ConfigurationBackups
     }
 
     /// <summary>Write a snapshot of the configuration bundle, record it, and prune past <see cref="MaxFiles"/>.</summary>
-    public async Task<ConfigurationBackupRecord> CreateAsync(UnitOfWork uow, BackupSource madeBy)
+    public async Task<ConfigurationBackupRecord> CreateAsync(UnitOfWork uow, BackupSource madeBy) =>
+        await WriteAsync(uow, await SnapshotAsync(uow).ConfigureAwait(false), madeBy).ConfigureAwait(false);
+
+    /// <summary>The settings as they are now, held in memory: a restore reads them first and saves them only once the restore has been accepted.</summary>
+    public async Task<ConfigurationSnapshot> SnapshotAsync(UnitOfWork uow)
     {
         ArgumentNullException.ThrowIfNull(uow);
+        var bundle = await _bundle.BuildAsync(uow).ConfigureAwait(false);
+        var sealedSecrets = await SealSecretsAsync(uow, bundle).ConfigureAwait(false);
+        return new ConfigurationSnapshot(Encoding.UTF8.GetBytes(WireJsonWriter.Dumps(bundle, WireJsonFormat.IndentedSorted)), sealedSecrets);
+    }
+
+    /// <summary>Saves <paramref name="snapshot"/> as a backup, records it, and prunes past <see cref="MaxFiles"/>.</summary>
+    public async Task<ConfigurationBackupRecord> WriteAsync(UnitOfWork uow, ConfigurationSnapshot snapshot, BackupSource madeBy)
+    {
+        ArgumentNullException.ThrowIfNull(uow);
+        ArgumentNullException.ThrowIfNull(snapshot);
+        var (payload, sealedSecrets) = snapshot;
         var root = Directory;
         System.IO.Directory.CreateDirectory(root);
         var now = Timestamp.UtcNow(_time);
-        var bundle = await _bundle.BuildAsync(uow).ConfigureAwait(false);
-        var sealedSecrets = await SealSecretsAsync(uow, bundle).ConfigureAwait(false);
         var stamp = now.Clock.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
         var fileName = $"suite-configuration-{stamp}.json";
         var path = Path.Join(root, fileName);
@@ -131,7 +155,6 @@ public sealed class ConfigurationBackups
             path = Path.Join(root, fileName);
         }
 
-        var payload = Encoding.UTF8.GetBytes(WireJsonWriter.Dumps(bundle, WireJsonFormat.IndentedSorted));
         await File.WriteAllBytesAsync(path, payload).ConfigureAwait(false);
         var id = await uow.ExecuteScalarWriteAsync(
             "INSERT INTO suite_configuration_backup (created_at, file_name, size_bytes, made_by, secrets_sealed) VALUES ($created, $name, $size, $madeBy, $sealed) RETURNING id",
@@ -186,14 +209,16 @@ public sealed class ConfigurationBackups
     private async Task PruneAsync(UnitOfWork uow)
     {
         var rows = await ListAsync(uow).ConfigureAwait(false);
-        var drop = rows.Skip(MaxFiles).ToList();
+        var kept = rows.Where(row => row.MadeBy != BackupSource.BeforeRestore).Take(MaxFiles)
+            .Concat(rows.Where(row => row.MadeBy == BackupSource.BeforeRestore).Take(1)).ToList();
+        var drop = rows.Except(kept).ToList();
         if (drop.Count == 0)
         {
             return;
         }
 
         var root = Directory;
-        var keep = rows.Take(MaxFiles).Select(r => r.FileName).ToHashSet(StringComparer.Ordinal);
+        var keep = kept.Select(r => r.FileName).ToHashSet(StringComparer.Ordinal);
         foreach (var row in drop)
         {
             TryDelete(Path.Join(root, row.FileName));

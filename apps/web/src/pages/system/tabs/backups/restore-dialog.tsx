@@ -29,7 +29,15 @@ export function RestoreDialog({
       title="Replace the settings on this server with this backup?"
       description={
         <>
-          <p>This cannot be undone.</p>
+          <p>
+            Workflows in this backup keep their history here. Any workflow that
+            isn&apos;t in it is removed, and its history can&apos;t be brought
+            back.
+          </p>
+          <p>
+            Weir saves your current settings as a backup first, so you can
+            return to them.
+          </p>
           {needsPassword ? (
             <>
               <p>

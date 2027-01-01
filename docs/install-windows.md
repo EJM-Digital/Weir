@@ -129,12 +129,35 @@ ever offered stable ones. You can also download the new `Weir-win-Setup.exe` fro
 It installs over the old one. Your data is not touched.
 
 Before the tray applies an update, the Weir that is still running saves a copy of your data in
-`C:\ProgramData\Weir\backups\pre-update`: the database, your settings files and the two secrets (the newest five copies
-are kept). If it can't (the drive is full, say), Weir does not update: the old version keeps running, a balloon and
+`C:\ProgramData\Weir\backups\pre-update`: the database, your settings files and the two secrets (five copies
+are kept, the newest of each database version first). If it can't (the drive is full, say), Weir does not update: the old version keeps running, a balloon and
 **System › About** say why, and the next update check tries again. The new version then saves a copy of its own when it starts, so an update that arrives another way, such as
 running `Weir-win-Setup.exe` over the top, is covered too; if that fails Weir stays stopped and the tray's hover text and
 balloon say why. A Weir still running when the tray starts with an update waiting is asked for its copy first. **System › About** says where the latest copy is. Before a big upgrade you can also take
 a backup under **System › Backups**.
+
+## Go back to an earlier version
+
+**If the update failed and Weir won't start**, your data wasn't changed. Quit Weir from the tray icon, download the
+`Weir-win-Setup.exe` of the version you had from the [Releases page](https://github.com/EJM-Digital/Weir/releases) and
+run it. You don't need to restore anything.
+
+**If the update worked but you want the old version back**, its data has to come back too, because an older Weir can't
+open a database a newer one has changed. Anything Weir did since the update is lost.
+
+1. Quit Weir from the tray icon.
+2. Open `C:\ProgramData\Weir\backups\pre-update` and find the copy from before the update. Its name says when it was
+   saved (the time is UTC) and which version it was about to update to, like `weir-0073-to-1.0.0-20270102T090000Z.db`.
+3. In `C:\ProgramData\Weir\data`, move `weir.sqlite3` somewhere safe, with `weir.sqlite3-wal` and `weir.sqlite3-shm` if they
+   are there. Don't leave those two behind: they belong to the database you are replacing.
+4. Copy the `.db` file into `C:\ProgramData\Weir\data` and rename it `weir.sqlite3`.
+5. If the same copy has files ending `.session.secret` and `.credentials.secret`, copy them into `C:\ProgramData\Weir` as
+   `session.secret` and `credentials.secret`, replacing the ones there. Without the right `credentials.secret`, Weir can't
+   read your saved API keys.
+6. Download the `Weir-win-Setup.exe` of the version you had and run it.
+
+Either way, go to **System › About** as soon as Weir opens and set **Update mode** to **Notify only**. On **Auto** it
+would install the newer version again.
 
 ## Uninstall
 

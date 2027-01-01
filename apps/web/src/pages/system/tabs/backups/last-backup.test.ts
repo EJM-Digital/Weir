@@ -37,6 +37,7 @@ describe("madeByWords", () => {
   it("says whether the schedule or a person made the backup", () => {
     expect(madeByWords("schedule")).toBe("scheduled");
     expect(madeByWords("manual")).toBe("by hand");
+    expect(madeByWords("before_restore")).toBe("before a restore");
   });
 
   it("says nothing for a backup made before it was kept", () => {

@@ -22,6 +22,7 @@ export function madeByWords(
   madeBy: ConfigurationBackupItem["made_by"],
 ): string {
   if (madeBy === "manual") return "by hand";
+  if (madeBy === "before_restore") return "before a restore";
   if (madeBy === "schedule") return "scheduled";
   return "";
 }

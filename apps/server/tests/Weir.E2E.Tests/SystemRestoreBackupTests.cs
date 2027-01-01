@@ -73,7 +73,7 @@ public sealed class SystemRestoreBackupTests(E2EServer server) : E2ETestBase(ser
             await Restore(page).ClickAsync();
             await Expect(Dialog(page)).ToBeVisibleAsync();
             await Expect(Dialog(page)).ToContainTextAsync("Replace the settings on this server with this backup?");
-            await Expect(Dialog(page)).ToContainTextAsync("This cannot be undone.");
+            await Expect(Dialog(page)).ToContainTextAsync("Weir saves your current settings as a backup first");
 
             await leave();
 

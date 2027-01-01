@@ -190,6 +190,46 @@ public sealed class StartupSchemaTests(StartupSchemaTests.HeadSchemaFixture fixt
         Assert.False(File.Exists(Path.Combine(server.Home, "startup-error.txt")));
     }
 
+    /// <summary>
+    /// An update that fails part-way says so in plain words, leaves the database as it was, and trying again neither piles up copies nor
+    /// pushes out the ones of earlier versions.
+    /// </summary>
+    [Fact]
+    public async Task An_upgrade_that_fails_says_what_it_means_for_the_data_and_keeps_every_earlier_copy()
+    {
+        await using var server = await WeirServer.StartNewAsync();
+        await using (var stopped = await server.StopForDatabaseAsync(restart: false))
+        {
+            MakeOlder(stopped.Connection);
+            // In the way of a later step, so the update stops after it has begun.
+            SeedSql.Execute(stopped.Connection, "CREATE TABLE recovery_codes (something_else TEXT)");
+        }
+
+        var copies = Path.Combine(server.Home, "backups", "pre-update");
+        Directory.CreateDirectory(copies);
+        var earlier = new[] { "weir-0036-to-1.0.0-rc.1-20261007T080000Z.db", "weir-0060-to-1.0.0-rc.9-20261009T080000Z.db" };
+        foreach (var name in earlier)
+        {
+            await File.WriteAllTextAsync(Path.Combine(copies, name), "an earlier version's data");
+        }
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var error = await Assert.ThrowsAsync<InvalidOperationException>(() => server.RestartAsync());
+            Assert.Contains("couldn't update its database, so it stopped. Your data wasn't changed.", error.Message, StringComparison.Ordinal);
+        }
+
+        var note = (await File.ReadAllTextAsync(Path.Combine(server.Home, "startup-error.txt"))).Split('\n', 2);
+        Assert.Equal("Couldn't update its database", note[0]);
+        Assert.DoesNotContain("Exception", note[1], StringComparison.Ordinal);
+        Assert.DoesNotContain("recovery_codes", note[1], StringComparison.Ordinal);
+        var copy = Assert.Single(Directory.GetFiles(copies, "weir-0073-to-*.db"));
+        Assert.Contains(copy, note[1], StringComparison.Ordinal);
+        Assert.All(earlier, name => Assert.True(File.Exists(Path.Combine(copies, name)), name));
+        await using var after = await server.StopForDatabaseAsync(restart: false);
+        Assert.Equal(PreviousRevision, (string?)SeedSql.Scalar(after.Connection, "SELECT version_num FROM alembic_version"));
+    }
+
     /// <summary>A revision this build has never heard of is refused whichever table holds it, and the file is left as it was.</summary>
     [Theory]
     [InlineData(true)]

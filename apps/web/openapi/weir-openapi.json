@@ -10174,7 +10174,8 @@
               {
                 "enum": [
                   "schedule",
-                  "manual"
+                  "manual",
+                  "before_restore"
                 ],
                 "type": "string"
               },
@@ -10182,7 +10183,7 @@
                 "type": "null"
               }
             ],
-            "description": "Who made the backup: the schedule, or a person pressing Back up now. Null for a backup made before this was kept.",
+            "description": "Who made the backup: the schedule, a person pressing Back up now, or Weir itself before a restore replaced the settings. Null for a backup made before this was kept.",
             "title": "Made By"
           },
           "secrets_sealed": {

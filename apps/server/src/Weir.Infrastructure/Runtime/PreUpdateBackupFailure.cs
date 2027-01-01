@@ -69,6 +69,12 @@ internal static class PreUpdateBackupFailure
         };
     }
 
+    /// <summary>Whether <paramref name="failure"/> is a full drive.</summary>
+    internal static bool IsNoRoom(Exception failure) => KindOf(failure) == Kind.NoRoom;
+
+    /// <summary>Whether <paramref name="failure"/> is another program holding the database, which may have let go by the next try.</summary>
+    internal static bool IsInUse(Exception failure) => KindOf(failure) == Kind.InUse;
+
     /// <summary>A size as a person reads it: "480 MB", "1.5 GB". A size under a megabyte reads as one.</summary>
     internal static string SizeText(long bytes) => bytes >= Gigabyte
         ? string.Create(CultureInfo.InvariantCulture, $"{bytes / (double)Gigabyte:0.#} GB")

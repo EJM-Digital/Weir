@@ -239,4 +239,59 @@ public sealed class WatchedFileDeciderTests : IDisposable
         var row = (await _world.RowAsync(library, Film))!;
         Assert.Equal((ProcessingFileStatuses.OnHold, BookedReason), (row.Status, row.StatusReason));
     }
+
+    private Task HandbackAsync(long library, string source, long modifiedNs) =>
+        _world.Store.Execute(
+            "INSERT INTO handbacks (library_id, relative_path, output_path, written_at, output_size, output_mtime_ns, source_size, source_mtime_ns) " +
+            $"VALUES ({library}, '{Film}', '{Path.Join(_world.Output, Film)}', '2026-12-01 10:00:00', 1, 1, {new FileInfo(source).Length}, {modifiedNs.ToString(CultureInfo.InvariantCulture)})");
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_cleaned_film_whose_row_was_lost_is_listed_as_done_instead_of_waiting_for_ever(bool copyOnRecord)
+    {
+        var library = await _world.WorkflowAsync(settings => settings with { RemoveOriginalAfterSuccess = false });
+        var path = _world.Write(Film, 10);
+        await WriteOutputAndCompletionAsync(library, Film, path);
+        if (copyOnRecord)
+        {
+            await HandbackAsync(library, path, ModifiedNs(path));
+        }
+
+        await _world.ScanAsync(library);
+        await _world.ScanAsync(library);
+
+        var row = (await _world.RowAsync(library, Film))!;
+        Assert.Equal(ProcessingFileStatuses.Processed, row.Status);
+        Assert.StartsWith("Already done: ", row.StatusReason, StringComparison.Ordinal);
+        Assert.Equal((10L, ModifiedNs(path)), (row.ProcessedSourceSize, row.ProcessedSourceMtimeNs));
+        Assert.Empty(await _world.QueuedPathsAsync());
+    }
+
+    [Fact]
+    public async Task A_film_already_stuck_on_waiting_is_put_right_by_the_next_scan()
+    {
+        var library = await _world.WorkflowAsync(settings => settings with { RemoveOriginalAfterSuccess = false });
+        var path = _world.Write(Film, 10);
+        await SeenAsync(library, ProcessingFileStatuses.Unprocessed, 10);
+        await WriteOutputAndCompletionAsync(library, Film, path);
+
+        await _world.ScanAsync(library);
+
+        Assert.Equal(ProcessingFileStatuses.Processed, (await _world.RowAsync(library, Film))!.Status);
+        Assert.Empty(await _world.QueuedPathsAsync());
+    }
+
+    [Fact]
+    public async Task A_replacement_of_the_same_size_is_cleaned_even_when_the_list_lost_the_first_ones_row()
+    {
+        var library = await _world.WorkflowAsync(settings => settings with { RemoveOriginalAfterSuccess = false });
+        var path = _world.Write(Film, 10);
+        await WriteOutputAndCompletionAsync(library, Film, path);
+        await HandbackAsync(library, path, ModifiedNs(path) - 5_000_000_000);
+
+        await _world.ScanAsync(library);
+
+        Assert.Equal([Film], await _world.QueuedPathsAsync());
+    }
 }

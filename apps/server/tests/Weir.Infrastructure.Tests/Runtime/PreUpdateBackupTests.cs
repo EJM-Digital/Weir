@@ -168,6 +168,61 @@ public sealed class PreUpdateBackupTests : IDisposable
         database.ClearPool();
     }
 
+    [Fact]
+    public void Trying_again_with_nothing_changed_keeps_the_copy_already_saved_instead_of_another()
+    {
+        File.WriteAllText(_home.Join("credentials.secret"), "the secret");
+        var database = OldDatabase();
+        using var connection = database.Open();
+        var first = Backup(fromVersion: "1.2.2").Save(connection, "0036_drop_pruner_tables");
+        var saved = Names(Folder);
+
+        _time.Advance(TimeSpan.FromMinutes(1));
+        var again = Backup().Save(connection, "0036_drop_pruner_tables");
+
+        Assert.Equal(first, again);
+        Assert.Equal(saved, Names(Folder));
+        database.ClearPool();
+    }
+
+    [Fact]
+    public void A_changed_settings_file_or_another_version_gets_a_copy_of_its_own()
+    {
+        var database = OldDatabase();
+        using var connection = database.Open();
+        Backup().Save(connection, "0036_drop_pruner_tables");
+        _time.Advance(TimeSpan.FromMinutes(1));
+        File.WriteAllText(_home.Join("lan-access"), "on");
+        Backup().Save(connection, "0036_drop_pruner_tables");
+        _time.Advance(TimeSpan.FromMinutes(1));
+        Backup("1.2.4").Save(connection, "0036_drop_pruner_tables");
+
+        Assert.Equal(3, Directory.EnumerateFiles(Folder, "*.db").Count());
+        database.ClearPool();
+    }
+
+    [Fact]
+    public void Copies_of_one_version_never_push_out_the_only_copy_of_an_earlier_one()
+    {
+        Directory.CreateDirectory(Folder);
+        var earlier = new[]
+        {
+            Stamped(new DateTimeOffset(2026, 1, 1, 8, 0, 0, TimeSpan.Zero), "1.0.1", "0020") + ".db",
+            Stamped(new DateTimeOffset(2026, 2, 1, 8, 0, 0, TimeSpan.Zero), "1.1.0", "0030") + ".db",
+        };
+        var repeats = Enumerable.Range(1, 5).Select(day => Stamped(new DateTimeOffset(2026, 9, day, 8, 0, 0, TimeSpan.Zero)) + ".db").ToList();
+        foreach (var name in earlier.Concat(repeats))
+        {
+            File.WriteAllText(Path.Join(Folder, name), "old copy");
+        }
+
+        var database = OldDatabase();
+        Upgrade(database, Backup());
+        database.ClearPool();
+
+        Assert.Equal([.. earlier, .. repeats.TakeLast(2), Stem + ".db"], Names(Folder).Where(name => name.EndsWith(".db", StringComparison.Ordinal)));
+    }
+
     private static bool HasTable(string path, string name)
     {
         using var copy = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Mode = SqliteOpenMode.ReadOnly, Pooling = false }.ToString());

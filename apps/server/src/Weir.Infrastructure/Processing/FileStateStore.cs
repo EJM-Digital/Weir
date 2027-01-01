@@ -6,6 +6,9 @@ using Weir.Infrastructure.Sqlite;
 
 namespace Weir.Infrastructure.Processing;
 
+/// <summary>The source an earlier pass cleaned: its modification time now (its size is the scan's), and when it was cleaned, when that is known.</summary>
+public sealed record CleanedSource(long ModifiedTimeNs, DateTimeOffset? CleanedAt);
+
 /// <summary>What a watched-folder scan writes for one file it looked at (<see cref="FileStateStore.RecordScannedStateAsync"/>).</summary>
 /// <param name="RelativePath">The file, relative to the watched folder.</param>
 /// <param name="RowId">The file's row as the scan read it, or null when Weir had no row for it.</param>
@@ -23,6 +26,9 @@ public sealed record ScannedFileWrite(
     long SizeBytes,
     DateTimeOffset? SizeChangedAt)
 {
+    /// <summary>Set when the file turned out to be one Weir has already cleaned, so the row remembers that source and later scans leave it alone.</summary>
+    public CleanedSource? Cleaned { get; init; }
+
     /// <summary>Whether the write adds the file or moves it to another status: what Processing sorts its lists by.</summary>
     public bool ChangesStatus => RowId is null || (Verdict?.Status ?? ResetStatus ?? ExpectedStatus) != ExpectedStatus;
 }
@@ -179,6 +185,18 @@ public sealed partial class FileStateStore
         ArgumentNullException.ThrowIfNull(uow);
         ArgumentNullException.ThrowIfNull(write);
         var applied = await WriteScannedStateAsync(uow, libraryId, write, seenAt).ConfigureAwait(false);
+        if (applied && write.Cleaned is { } cleaned)
+        {
+            await uow.ExecuteAsync(
+                "UPDATE files SET processed_source_size = @size, processed_source_mtime_ns = @mtime, last_attempt_at = COALESCE(last_attempt_at, @cleaned) " +
+                "WHERE library_id = @lib AND relative_path = @path",
+                ("@size", write.SizeBytes),
+                ("@mtime", cleaned.ModifiedTimeNs),
+                ("@cleaned", cleaned.CleanedAt is { } at ? SqliteValues.ToSqlite(Timestamp.FromDateTimeOffset(at)) : null),
+                ("@lib", libraryId),
+                ("@path", write.RelativePath)).ConfigureAwait(false);
+        }
+
         if (applied && write.ChangesStatus)
         {
             // A scan records no Activity row for a file it finds or holds, so nothing else would tell an open Processing page.

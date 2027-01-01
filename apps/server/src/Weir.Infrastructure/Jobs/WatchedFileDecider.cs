@@ -167,18 +167,28 @@ internal sealed class WatchedFileDecider
             return Rejected(decision, write, file.FullPath, rejection);
         }
 
-        if (dispatch.Verdict != WatchedFileDispatchOutcome.Proceed || !_scan.EnqueueRemuxJobs || !_queuedThisRun.Add(rel) || _lookups.ActivePasses.Contains(rel))
+        if (dispatch.Verdict != WatchedFileDispatchOutcome.Proceed || !_queuedThisRun.Add(rel) || _lookups.ActivePasses.Contains(rel))
         {
             return decision;
         }
 
-        // With a fingerprint on record, it alone decides whether this is the cleaned file; the activity-history check (path
-        // and size only) would mistake a same-size replacement for it.
-        var fingerprintDecides = _scan.KeepsOriginals && ProcessedSourceRules.HasFingerprint(current);
-        if (!fingerprintDecides && await CompletedOutputAsync(rel, file.FullPath).ConfigureAwait(false))
+        // Ready, and no pass will come for it, so it must not be left saying it waits for one: the list lost this file's row, or
+        // the row lost what was cleaned. A movie whose library removes originals never gets here: with its output complete and
+        // nothing in the way, it was sent to finish its removal above, and an eligible file has nothing in the way.
+        if (await CleanedBeforeAsync(rel, file, current).ConfigureAwait(false) is { } done)
         {
-            // A movie whose library removes originals never gets here: with its output complete and nothing in the way, it was
-            // sent to finish its removal above, and an eligible file has nothing in the way.
+            return decision with
+            {
+                Write = write with
+                {
+                    Verdict = new FileStateVerdict(ProcessingFileStatuses.Processed, done.Reason),
+                    Cleaned = new CleanedSource(file.ModifiedTimeNs, done.CleanedAt),
+                },
+            };
+        }
+
+        if (!_scan.EnqueueRemuxJobs)
+        {
             return decision;
         }
 
@@ -230,6 +240,29 @@ internal sealed class WatchedFileDecider
 
     private string? AccessProblem(string filePath) =>
         _scan.Library.SkipAccessTests ? null : WatchedFolderScanOps.SourceReadProblem(filePath, _scan.Files) ?? _outputFolderProblem.Value;
+
+    /// <summary>
+    /// Why this file needs no pass, and when it was cleaned, when Weir has already cleaned it and its row does not say so. The record
+    /// of the copy Weir wrote answers first, because it knows the source it was made from. The activity history knows only the path
+    /// and the size, so it answers only where nothing on record says the file was replaced by another of the same size.
+    /// </summary>
+    private async Task<(string Reason, DateTimeOffset? CleanedAt)?> CleanedBeforeAsync(string rel, WatchedMediaFile file, ProcessingFileRecord? current)
+    {
+        if (_scan.KeepsOriginals && ProcessedSourceRules.HasFingerprint(current))
+        {
+            return null;
+        }
+
+        if (await CleanedSources.FindAsync(_reads, _scan.Library.Id, _scan.Paths.WatchedFolder, rel).ConfigureAwait(false) is { } cleaned)
+        {
+            return (cleaned.Reason, cleaned.CleanedAt);
+        }
+
+        return await CompletedOutputAsync(rel, file.FullPath).ConfigureAwait(false) &&
+               !await CleanedSources.WasReplacedAsync(_reads, _scan.Library.Id, _scan.Paths.WatchedFolder, rel).ConfigureAwait(false)
+            ? ("Already done: Weir cleaned this file before, and the cleaned copy is still in the output folder.", null)
+            : null;
+    }
 
     private Task<bool> CompletedOutputAsync(string rel, string sourcePath) =>
         WatchedFolderScanOps.CompletedRemuxOutputExistsForRelativePathAsync(
