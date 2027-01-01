@@ -38,8 +38,14 @@ public sealed partial class HandbackOutcomeApiTests : IDisposable
         }
     }
 
-    private static Task<WeirTestServer> StartAsync(string webhookSecret = WebhookSecret) =>
-        WeirTestServer.StartAsync([("WEIR_SESSION_SECRET", Secret), ("WEIR_PROCESSING_WORKER_COUNT", "0"), ("WEIR_MEDIA_MANAGER_WEBHOOK_SECRET", webhookSecret)]);
+    private static async Task<WeirTestServer> StartAsync(string webhookSecret = WebhookSecret)
+    {
+        var server = await WeirTestServer.StartAsync([("WEIR_SESSION_SECRET", Secret), ("WEIR_PROCESSING_WORKER_COUNT", "0"), ("WEIR_MEDIA_MANAGER_WEBHOOK_SECRET", webhookSecret)]);
+        // Start-up gives a hand-off with no work left a fresh pass, which is how these tests leave one while they set it up. Weir's own
+        // workers wait for that to be over before they touch a job, so these do too.
+        await server.WaitForStartupRecoveryAsync();
+        return server;
+    }
 
     /// <summary>The seeded Movies library, pointed at this test's folders.</summary>
     private async Task<long> MoviesAsync(WeirTestServer server)
