@@ -242,7 +242,7 @@ test("the Docker candidate's live E2E stays unpushed and before the evidence upl
 });
 
 test("ci-passed must judge every CI job", () => {
-  const ci = real.ci.replace("needs: [changes, repo-checks, server-linux, ", "needs: [changes, repo-checks, ");
+  const ci = real.ci.replace("needs: [changes, repo-checks, scripts-windows, server-linux, ", "needs: [changes, repo-checks, scripts-windows, ");
   assert.throws(() => checkReleaseGates({ ...real, ci }), /ci-passed does not need server-linux/);
 });
 

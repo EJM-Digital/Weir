@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
@@ -221,7 +221,8 @@ const setupKey = "deluno_SetupKey0123456789abcdef";
 
 // PowerShell that sets Deluno up against the stand-in, with Weir's side stood in for: its connection to Deluno and the webhook secret it makes.
 function setupScript(deluno, body) {
-  const folder = mkdtempSync(join(tmpdir(), "weir-scenarios-setup-"));
+  // Spelled out in full, as the script hands it to Deluno: a hosted runner's temp folder is a short name (RUNNER~1).
+  const folder = realpathSync.native(mkdtempSync(join(tmpdir(), "weir-scenarios-setup-")));
   return {
     folder,
     lines: [

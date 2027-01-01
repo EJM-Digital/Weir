@@ -159,9 +159,10 @@ public sealed partial class HandbackOutcomeApiTests
         await SecondHandoffAsync(server, "h2", copy);
         await OwnedByAsync(server, "h1", await DelunoConnectionAsync(server, "Deluno on the NAS"));
         await OwnedByAsync(server, "h2", await DelunoConnectionAsync(server, "Deluno upstairs"));
-        Assert.True((await OutcomeAnswerAsync(server, "h1", "imported", ImportedElsewhere)).Released);
+        // The newest hand-off answers first: an import by the older one would leave the copy for it (#1405).
+        Assert.True((await OutcomeAnswerAsync(server, "h2", "imported", ImportedElsewhere)).Released);
 
-        var second = await OutcomeAnswerAsync(server, "h2", "imported", "/media/elsewhere/Film.mkv");
+        var second = await OutcomeAnswerAsync(server, "h1", "imported", "/media/elsewhere/Film.mkv");
 
         Assert.Equal(
             (false, "Weir recorded that Deluno imported the file. Weir had already released its copy, so there was nothing for it to remove."),

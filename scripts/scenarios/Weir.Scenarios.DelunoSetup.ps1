@@ -177,7 +177,8 @@ function ConvertTo-Bencode {
 function New-ReleaseTorrent {
     param([Parameter(Mandatory)] [string] $Folder, [Parameter(Mandatory)] [string] $Name, [Parameter(Mandatory)] [string] $WebSeedBase)
     $pieceBytes = 256 * 1024
-    $root = (Resolve-Path -LiteralPath $Folder).Path.TrimEnd('\')
+    # GetFullPath spells out a short name (RUNNER~1), as the files found below it are spelled, so their paths can be cut at the root.
+    $root = [IO.Path]::GetFullPath((Resolve-Path -LiteralPath $Folder).Path).TrimEnd('\')
     $relative = [string[]]@(Get-ChildItem -LiteralPath $root -Recurse -File | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') })
     [Array]::Sort($relative, [StringComparer]::Ordinal)
     $sha = [Security.Cryptography.SHA1]::Create()
@@ -298,7 +299,7 @@ function Start-ReleaseSource {
     }
     if (-not $listener) { throw 'No port from 18700 to 18799 was free for the release source.' }
     $torrent = New-ReleaseTorrent -Folder $Folder -Name $Name -WebSeedBase "$origin/webseed/"
-    $root = (Resolve-Path -LiteralPath (Split-Path -Parent $Folder)).Path.TrimEnd('\')
+    $root = [IO.Path]::GetFullPath((Resolve-Path -LiteralPath (Split-Path -Parent $Folder)).Path).TrimEnd('\')
     $shell = [powershell]::Create()
     [void]$shell.AddScript($script:ReleaseSourceLoop.ToString()).AddArgument($listener).AddArgument($root).AddArgument($Name).AddArgument($torrent.Torrent)
     $running = $shell.BeginInvoke()
