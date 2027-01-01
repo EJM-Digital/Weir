@@ -94,6 +94,33 @@ public sealed class SqliteWriteGateDetailTests : IDisposable
         Assert.Equal(seconds, SqliteDatabase.CommandTimeoutSeconds(busyTimeoutMilliseconds, TimeSpan.FromMilliseconds(waitedMilliseconds)));
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(9, 0)]
+    [InlineData(10, 2)]
+    [InlineData(500, 2)]
+    public async Task Only_a_writer_that_waited_at_the_gate_has_its_busy_wait_shortened(int waitedMilliseconds, int changes)
+    {
+        const int PragmaAction = 19;
+        var database = new SqliteDatabase(DatabaseFile, pooling: false);
+        using var connection = database.Open();
+        var seen = 0;
+        strdelegate_authorizer count = (_, action, name, value, _, _) =>
+        {
+            seen += action == PragmaAction && name == "busy_timeout" && value is not null ? 1 : 0;
+            return raw.SQLITE_OK;
+        };
+        raw.sqlite3_set_authorizer(connection.Handle, count, null);
+
+        await using (var transaction = await database.BeginWriteTransactionAsync(connection, TimeSpan.FromMilliseconds(waitedMilliseconds), CancellationToken.None))
+        {
+            await transaction.RollbackAsync();
+        }
+
+        GC.KeepAlive(count);
+        Assert.Equal(changes, seen);
+    }
+
     [Fact]
     public void Letting_go_of_a_database_opened_without_pooling_needs_no_gate()
     {
@@ -155,7 +182,8 @@ public sealed class SqliteWriteGateDetailTests : IDisposable
                 Assert.Equal(0L, count.ExecuteScalar());
             }
 
-            Assert.Contains(
+            // Once: the first opening was of a clean connection, which is not warned about.
+            Assert.Single(
                 logger.Entries,
                 entry => entry.Level == LogLevel.Warning && entry.Message.Contains("handed out still inside a transaction; Weir rolled it back before using the connection.", StringComparison.Ordinal));
         }

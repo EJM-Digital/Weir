@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 
 using Xunit;
 
@@ -109,7 +110,7 @@ public sealed class ServerHostTests
         {
             Assert.Contains("Start attempt 1 failed: exited with code 7", log, StringComparison.Ordinal);
             Assert.Contains("Start attempt 2 failed: exited with code 7", log, StringComparison.Ordinal);
-            Assert.Contains("Weir started on attempt 3, after 2 failed attempts: attempt 1: exited with code 7", log, StringComparison.Ordinal);
+            Assert.Matches("Weir started on attempt 3, after 2 failed attempts: attempt 1: exited with code 7[^;]*; attempt 2: exited with code 7", log);
         }
 
         // The words the suite's tray-log check looks for are there, so a start that needed a retry is never read as a clean one.
@@ -371,6 +372,9 @@ public sealed class ServerHostTests
         await rig.StartReadyAsync();
         var gaveUp = false;
         rig.Host.Watch(() => gaveUp = true, CancellationToken.None);
+        var phases = new List<ServerPhase>();
+        rig.Host.PhaseChanged += () => phases.Add(rig.Host.Phase);
+        var held = (Process)typeof(ServerHost).GetField("_process", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rig.Host)!;
         var first = rig.Starts[0].Pid;
         using (var running = Process.GetProcessById(first))
         {
@@ -386,6 +390,8 @@ public sealed class ServerHostTests
         }));
 
         Assert.False(gaveUp);
+        Assert.Equal([ServerPhase.Starting, ServerPhase.Running], phases);
+        Assert.Throws<InvalidOperationException>(() => held.Id);
         Assert.Contains("Start attempt 1 failed: exited with code", rig.TrayLog, StringComparison.Ordinal);
         Assert.Equal("2", rig.Starts[1].Attempt);
         Assert.StartsWith("attempt 1: exited with code", rig.Starts[1].Failures, StringComparison.Ordinal);

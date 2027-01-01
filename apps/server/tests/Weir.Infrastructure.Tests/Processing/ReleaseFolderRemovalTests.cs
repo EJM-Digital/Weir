@@ -87,6 +87,33 @@ public sealed class ReleaseFolderRemovalTests : IDisposable
     }
 
     [Fact]
+    public void A_film_with_sample_in_its_name_is_no_sample_from_the_size_limit_up()
+    {
+        var folder = Directory.CreateDirectory(Path.Join(Root, "The.Sample.2019")).FullName;
+        var film = Path.Join(folder, "The.Sample.2019.mkv");
+        using (var stream = File.Create(film))
+        {
+            stream.SetLength(ReleaseFolderRemoval.SampleMaxBytes);
+        }
+
+        var removal = ReleaseFolderRemoval.Remove(Root, film, null);
+
+        Assert.NotEqual(ReleaseFolderRemoval.SampleReason, removal.Reason);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void A_folder_that_cannot_be_read_in_full_is_never_listed_as_if_it_had_been()
+    {
+        var film = Write(Path.Join("Film", "Film.mkv"));
+        var files = new FaultingFileSystem();
+
+        Assert.False(ReleaseFolderRemoval.HoldsOtherVideos(Path.GetDirectoryName(film)!, film, new HashSet<string> { ".mkv" }, files));
+
+        Assert.False(files.LastEnumeration!.IgnoreInaccessible);
+    }
+
+    [Fact]
     public void A_full_size_film_with_sample_in_its_name_still_counts()
     {
         var film = Write(Path.Join("Pack", "One.mkv"));

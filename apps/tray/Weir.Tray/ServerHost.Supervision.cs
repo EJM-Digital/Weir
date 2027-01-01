@@ -184,7 +184,6 @@ sealed partial class ServerHost
 
             var reason = $"exited with code {exited.ExitCode} after running {Seconds(_time.GetElapsedTime(_startedAtStamp))}";
             ForgetFailedProcess(exited);
-            SetPhase(ServerPhase.Starting);
             await SuperviseAsync(failedBefore: reason, cancellationToken).ConfigureAwait(false);
             return true;
         }

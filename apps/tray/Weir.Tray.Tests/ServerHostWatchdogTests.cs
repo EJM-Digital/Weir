@@ -157,6 +157,20 @@ public sealed class ServerHostWatchdogTests
     }
 
     [Fact(Timeout = TestTimeoutMs)]
+    public async Task A_watchdog_the_tray_ends_says_in_the_log_that_it_was_the_watchdog()
+    {
+        using var rig = new StartRig();
+        await rig.StartReadyAsync();
+        using var shutdown = new CancellationTokenSource();
+        rig.Host.Watch(() => { }, shutdown.Token);
+
+        await shutdown.CancelAsync();
+        await StartRig.UntilAsync(() => !rig.Host.IsWatching, "the watchdog to end");
+
+        Assert.Contains("Server watchdog stopped: the tray is shutting down.", rig.TrayLog, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = TestTimeoutMs)]
     public async Task A_restart_shows_Starting_while_it_stops_and_starts_the_server_and_a_move_does_too()
     {
         using var rig = new StartRig();

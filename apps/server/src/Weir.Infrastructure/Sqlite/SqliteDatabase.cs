@@ -83,7 +83,7 @@ public sealed class SqliteDatabase
     /// deleted or replaced by a directory underneath it (Linux lets an open file be unlinked and still read or
     /// written through a descriptor opened before the unlink).
     /// </summary>
-    private static readonly ConcurrentDictionary<string, bool> PoolsWithAFileOnDisk = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, byte> PoolsWithAFileOnDisk = new(StringComparer.Ordinal);
 
     private readonly Lock? _poolGate;
     private readonly ILogger? _logger;
@@ -344,7 +344,7 @@ public sealed class SqliteDatabase
                 {
                     RefuseIfTheFileIsGone();
                     connection.Open();
-                    PoolsWithAFileOnDisk.TryAdd(ConnectionString, true);
+                    PoolsWithAFileOnDisk.TryAdd(ConnectionString, 0);
                 }
             }
 
