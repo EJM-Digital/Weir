@@ -186,7 +186,14 @@ public sealed class ServerHostEdgeTests
     }
 
     [Fact(Timeout = TestTimeoutMs)]
-    public async Task A_hung_server_that_is_reported_stopped_cleanly_is_taken_as_gone_and_tried_again()
+    public Task A_hung_server_that_is_reported_stopped_cleanly_is_taken_as_gone_and_tried_again() =>
+        HungServerIsGoneAsync(ServerStopOutcome.StoppedCleanly);
+
+    [Fact(Timeout = TestTimeoutMs)]
+    public Task A_hung_server_that_had_already_exited_when_it_was_stopped_is_taken_as_gone_and_tried_again() =>
+        HungServerIsGoneAsync(ServerStopOutcome.AlreadyExited);
+
+    private static async Task HungServerIsGoneAsync(ServerStopOutcome reported)
     {
         using var rig = new StartRig();
         StartRig.Steer("WEIR_STANDIN_PHASE", "opening_database");
@@ -196,7 +203,7 @@ public sealed class ServerHostEdgeTests
         {
             process.Kill(entireProcessTree: true);
             await process.WaitForExitAsync();
-            return ServerStopOutcome.StoppedCleanly;
+            return reported;
         };
 
         var gaveUp = await GiveUpAsync(rig, rig.Host.StartAsync(CancellationToken.None), After(rig.LatestReportedAsync));

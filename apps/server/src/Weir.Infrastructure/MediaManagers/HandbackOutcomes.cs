@@ -146,8 +146,8 @@ public sealed class HandbackOutcomes
                         importedBy ??= copy.OutcomeBy;
                         if (copy.SettledAt is null && !await _targets.NewerHandoffAwaitsAsync(uow, row, copy).ConfigureAwait(false))
                         {
-                            // The copy was only still here for this hand-off, which does not want it.
-                            await _handback.RecordReleaseAsync(uow, copy.Id, ReleaseOnce(copy, copy.OutcomeBy ?? manager, copy.ImportedPath), now).ConfigureAwait(false);
+                            // The copy was only still here for this hand-off, which does not want it. An imported copy names who imported it.
+                            await _handback.RecordReleaseAsync(uow, copy.Id, ReleaseOnce(copy, copy.OutcomeBy!, copy.ImportedPath), now).ConfigureAwait(false);
                         }
                     }
                     else
