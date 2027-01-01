@@ -1,10 +1,3 @@
 {
-  "exceptions": [
-    {
-      "advisory": "GHSA-vfj7-8cjw-p6xm",
-      "package": "braces",
-      "expires": "2026-11-02",
-      "mitigation": "Build only: braces reaches the docs site through Docusaurus (micromatch, chokidar), which matches the site's own fixed file patterns while building. The published site is static HTML; no visitor input reaches those patterns. No fixed braces release exists yet (every version up to 3.0.3 is affected); approved by the owner on 2026-10-03 for 30 days."
-    }
-  ]
+  "exceptions": []
 }

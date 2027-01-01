@@ -73,6 +73,7 @@
   },
   "overrides": {
     "qs": "6.17.0",
-    "minimatch": "11.0.3"
+    "minimatch": "11.0.33",
+    "parse5": "^8.1.1"
   }
 }

@@ -11,6 +11,8 @@ const config: Config = {
 
   future: {
     v4: true,
+    // Also keeps html-minifier-terser unused: see stubs/html-minifier-terser.
+    faster: {swcHtmlMinimizer: true},
   },
 
   url: 'https://ejm-digital.github.io',

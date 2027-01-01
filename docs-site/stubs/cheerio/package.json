@@ -1,0 +1,7 @@
+{
+  "name": "cheerio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Stands in for cheerio, which Docusaurus uses only to write blog feeds and which cannot run on the patched css-select and domutils. This site has no blog.",
+  "main": "index.js"
+}
