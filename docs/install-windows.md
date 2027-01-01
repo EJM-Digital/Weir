@@ -140,7 +140,7 @@ a backup under **System › Backups**.
 
 **If the update failed and Weir won't start**, your data wasn't changed. Quit Weir from the tray icon, download the
 `Weir-win-Setup.exe` of the version you had from the [Releases page](https://github.com/EJM-Digital/Weir/releases) and
-run it. You don't need to restore anything.
+run it. Setup warns that downgrading isn't recommended: choose **Downgrade**. You don't need to restore anything.
 
 **If the update worked but you want the old version back**, its data has to come back too, because an older Weir can't
 open a database a newer one has changed. Anything Weir did since the update is lost.
@@ -154,7 +154,8 @@ open a database a newer one has changed. Anything Weir did since the update is l
 5. If the same copy has files ending `.session.secret` and `.credentials.secret`, copy them into `C:\ProgramData\Weir` as
    `session.secret` and `credentials.secret`, replacing the ones there. Without the right `credentials.secret`, Weir can't
    read your saved API keys.
-6. Download the `Weir-win-Setup.exe` of the version you had and run it.
+6. Download the `Weir-win-Setup.exe` of the version you had and run it. Setup warns that downgrading isn't recommended:
+   choose **Downgrade**. The data you just put back is the data that version expects.
 
 Either way, go to **System › About** as soon as Weir opens and set **Update mode** to **Notify only**. On **Auto** it
 would install the newer version again.

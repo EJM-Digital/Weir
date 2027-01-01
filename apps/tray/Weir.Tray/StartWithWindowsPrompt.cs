@@ -21,6 +21,12 @@ static class StartWithWindowsPrompt
             TrayLog.Write("First-run start-with-Windows question skipped: silent start or no interactive desktop. Weir does not start with Windows.");
             return;
         }
+        if (startup.IsAnswered)
+        {
+            // Setup run over an installed Weir counts as a first run too. The choice stands, and Weir must not wait behind a question.
+            startup.RefreshIfEnabled();
+            return;
+        }
         startup.Choose(ask());
     }
 
