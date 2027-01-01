@@ -6,6 +6,7 @@ using Weir.Core.Observability;
 using Weir.Core.Processing;
 using Weir.Infrastructure.Activity;
 using Weir.Infrastructure.Jobs;
+using Weir.Infrastructure.MediaManagers;
 using Weir.Infrastructure.Processing.RemuxPass;
 using Weir.Infrastructure.Sqlite;
 
@@ -34,8 +35,7 @@ public static class CleanedSources
     /// <param name="watchedFolder">The workflow's watched folder, where the source is measured.</param>
     /// <param name="relativePath">The source, relative to the watched folder.</param>
     /// <param name="answerFromCollected">
-    /// Whether a copy a manager collected (and Weir released) still counts as the answer. A scan, a requeue or a replay of the
-    /// same hand-off may settle on it. A manager asking afresh for a file may not: it wants a copy it can import, and the
+    /// Whether a copy a manager collected (and Weir released) still counts as the answer. A scan or a requeue may settle on it. A manager asking afresh for a file may not: it wants a copy it can import, and the
     /// collected one is gone, so the source is processed again.
     /// </param>
     public static Task<CleanedEarlier?> FindAsync(UnitOfWork uow, long libraryId, string watchedFolder, string relativePath, bool answerFromCollected = true) =>
@@ -55,7 +55,7 @@ public static class CleanedSources
     {
         ArgumentNullException.ThrowIfNull(uow);
         var earlier = await uow.QuerySingleAsync(
-            "SELECT f.status, f.last_attempt_at, h.source_size, h.source_mtime_ns, h.output_path, h.written_at, h.outcome, h.outcome_by, h.outcome_at " +
+            "SELECT f.status, f.last_attempt_at, h.source_size, h.source_mtime_ns, h.output_path, h.written_at, h.outcome, h.outcome_by, h.outcome_at, h.output_size, h.output_mtime_ns " +
             "FROM handbacks h LEFT JOIN files f ON f.library_id = h.library_id AND f.relative_path = h.relative_path " +
             "WHERE h.library_id = $library AND h.relative_path = $path",
             reader => new
@@ -68,6 +68,8 @@ public static class CleanedSources
                 Outcome = SqliteValues.GetStringOrNull(reader, 6),
                 OutcomeBy = SqliteValues.GetStringOrNull(reader, 7),
                 OutcomeAt = TimestampColumns.Parse(reader.GetValue(8)),
+                OutputSize = reader.GetInt64(9),
+                OutputMtimeNs = reader.GetInt64(10),
             },
             ("$library", libraryId),
             ("$path", relativePath)).ConfigureAwait(false);
@@ -79,6 +81,14 @@ public static class CleanedSources
 
         if (File.Exists(earlier.OutputPath))
         {
+            // A file left where a collected copy was may be somebody else's by now. A manager asking afresh is given it only while it is
+            // still exactly what Weir wrote.
+            if (!answerFromCollected && earlier.Outcome == HandbackRules.Imported &&
+                !(HandbackStore.TryMeasure(earlier.OutputPath, out var size, out var mtimeNs) && size == earlier.OutputSize && mtimeNs == earlier.OutputMtimeNs))
+            {
+                return null;
+            }
+
             return new CleanedEarlier(earlier.OutputPath, writtenAt, Collected: false, Manager: null, CollectedAt: null);
         }
 

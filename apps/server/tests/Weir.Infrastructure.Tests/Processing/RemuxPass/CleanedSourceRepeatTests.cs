@@ -371,7 +371,37 @@ public sealed class CleanedSourceRepeatTests : IDisposable
         Assert.False(File.Exists(OutputFile));
     }
 
-    private async Task ManagerCollectsTheCopyAsync()
+    [Fact]
+    public async Task A_scan_after_the_manager_collected_the_copy_settles_on_it_too()
+    {
+        await SetUpAsync();
+        await HandOffAndDrainAsync("h1");
+        await ManagerCollectsTheCopyAsync();
+
+        var found = await _fixture.Db(uow => CleanedSources.FindAsync(uow, _libraryId, _folders.Watched, Relative));
+
+        Assert.True(found!.Collected);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_collected_copy_still_in_the_folder_answers_a_new_hand_off_only_while_it_is_the_file_Weir_wrote(bool changedSince)
+    {
+        await SetUpAsync();
+        await HandOffAndDrainAsync("h1");
+        await ManagerCollectsTheCopyAsync(stillThere: true);
+        if (changedSince)
+        {
+            await File.AppendAllTextAsync(OutputFile, "somebody else's bytes");
+        }
+
+        var found = await _fixture.Db(uow => CleanedSources.FindAsync(uow, _libraryId, _folders.Watched, Relative, answerFromCollected: false));
+
+        Assert.Equal(changedSince, found is null);
+    }
+
+    private async Task ManagerCollectsTheCopyAsync(bool stillThere = false)
     {
         var handback = await _fixture.Db(uow => _fixture.Handback.FindAsync(uow, _libraryId, Relative));
         var collectedAt = DateTimeOffset.Parse("2026-10-07T04:30:00Z", CultureInfo.InvariantCulture);
@@ -380,7 +410,10 @@ public sealed class CleanedSourceRepeatTests : IDisposable
             await _fixture.Handback.RecordOutcomeAsync(uow, handback!.Id, HandbackRules.Imported, "Deluno", new ManagerSpeaker("deluno", 1, true), collectedAt, "/movies/Film/film.mkv", null);
             return 0;
         });
-        File.Delete(OutputFile);
+        if (!stillThere)
+        {
+            File.Delete(OutputFile);
+        }
     }
 
     [Fact]

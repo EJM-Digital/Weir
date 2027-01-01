@@ -191,6 +191,27 @@ public sealed class HandoffTargetStore
             (target.OutputWrittenAt is { } writtenAt ? writtenAt == copy.WrittenAt : copy.Outcome is null));
     }
 
+    /// <summary>
+    /// Whether a later hand-off from the same kind of manager was given this same copy and has not said what became of it. It was sent
+    /// while the copy was still there, so it may still be about to import it. Only a later one counts: an earlier hand-off that was
+    /// never answered is one the manager gave up on, and must not keep the copy for good.
+    /// </summary>
+    public async Task<bool> NewerHandoffAwaitsAsync(UnitOfWork uow, HandoffLedgerRow row, HandbackRow copy)
+    {
+        ArgumentNullException.ThrowIfNull(uow);
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(copy);
+        // rowid, not the hand-off's own id: a finished hand-off sent again keeps its id and has its files recorded afresh.
+        return await uow.ScalarAsync(
+            "SELECT 1 FROM media_manager_handoff_targets t JOIN media_manager_handoffs o ON o.id = t.handoff_row_id " +
+            "JOIN handbacks b ON b.id = $copy AND b.library_id = o.library_id AND b.relative_path = t.relative_path AND b.written_at = t.output_written_at " +
+            "WHERE o.source_key = $source AND o.outcome IS NULL AND t.rowid > " +
+            "(SELECT mine.rowid FROM media_manager_handoff_targets mine WHERE mine.handoff_row_id = $row AND mine.relative_path = t.relative_path) LIMIT 1",
+            ("$copy", copy.Id),
+            ("$source", row.SourceKey),
+            ("$row", row.Id)).ConfigureAwait(false) is not null;
+    }
+
     private static bool SameFile(string reported, string copy)
     {
         try

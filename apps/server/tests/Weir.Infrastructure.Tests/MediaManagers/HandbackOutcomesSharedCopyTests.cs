@@ -92,6 +92,70 @@ public sealed class HandbackOutcomesSharedCopyTests : IDisposable
     }
 
     [Fact]
+    public async Task A_copy_a_newer_hand_off_was_also_given_stays_until_that_one_is_imported_too()
+    {
+        await LibraryWithCopiesAsync(First);
+        var first = await HandoffAsync("h1", null, First);
+        var second = await HandoffAsync("h2", null, First);
+
+        var early = await SayAsync(first, "Deluno", HandbackRules.Imported);
+
+        Assert.False(early.Released);
+        Assert.Contains("asked for this file again", early.Message, StringComparison.Ordinal);
+        Assert.True(File.Exists(CopyPath(First)));
+        Assert.Null((await CopyAsync(First))!.SettledAt);
+
+        var last = await SayAsync(second, "Deluno", HandbackRules.Imported);
+
+        Assert.True(last.Released);
+        Assert.False(File.Exists(CopyPath(First)));
+    }
+
+    [Fact]
+    public async Task A_copy_kept_for_a_newer_hand_off_goes_when_that_one_will_not_import_it()
+    {
+        await LibraryWithCopiesAsync(First);
+        var first = await HandoffAsync("h1", null, First);
+        var second = await HandoffAsync("h2", null, First);
+        await SayAsync(first, "Deluno", HandbackRules.Imported);
+
+        var refused = await SayAsync(second, "Deluno", HandbackRules.NotImported);
+
+        Assert.False(refused.Released);
+        Assert.False(File.Exists(CopyPath(First)));
+        var copy = (await CopyAsync(First))!;
+        Assert.Equal(HandbackRules.Imported, copy.Outcome);
+        Assert.NotNull(copy.ReleasedAt);
+    }
+
+    [Fact]
+    public async Task A_refusal_leaves_the_copy_while_a_newer_hand_off_still_waits_for_it()
+    {
+        await LibraryWithCopiesAsync(First);
+        var first = await HandoffAsync("h1", null, First);
+        var second = await HandoffAsync("h2", null, First);
+        var third = await HandoffAsync("h3", null, First);
+        await SayAsync(first, "Deluno", HandbackRules.Imported);
+
+        await SayAsync(second, "Deluno", HandbackRules.NotImported);
+        Assert.True(File.Exists(CopyPath(First)));
+
+        Assert.True((await SayAsync(third, "Deluno", HandbackRules.Imported)).Released);
+        Assert.False(File.Exists(CopyPath(First)));
+    }
+
+    [Fact]
+    public async Task An_older_hand_off_nobody_ever_answered_does_not_keep_the_copy()
+    {
+        await LibraryWithCopiesAsync(First);
+        await HandoffAsync("lost", null, First);
+        var newest = await HandoffAsync("h2", null, First);
+
+        Assert.True((await SayAsync(newest, "Deluno", HandbackRules.Imported)).Released);
+        Assert.False(File.Exists(CopyPath(First)));
+    }
+
+    [Fact]
     public async Task An_import_sent_again_after_it_released_the_copy_is_told_the_copy_was_already_released()
     {
         await LibraryWithCopiesAsync(First);

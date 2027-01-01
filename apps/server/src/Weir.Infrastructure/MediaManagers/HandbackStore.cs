@@ -174,14 +174,18 @@ public sealed class HandbackStore
             ("$name", fileName));
     }
 
-    /// <summary>Copies of one kind of library that nobody has said anything about and Weir still looks after, written before <paramref name="writtenBefore"/>.</summary>
+    /// <summary>
+    /// Copies of one kind of library Weir still looks after, written before <paramref name="writtenBefore"/>: those nobody has said
+    /// anything about, and those a manager imported that Weir could not remove then or kept for a later hand-off.
+    /// </summary>
     public Task<List<HandbackRow>> UnclaimedAsync(UnitOfWork uow, string mediaScope, DateTimeOffset writtenBefore)
     {
         ArgumentNullException.ThrowIfNull(uow);
         return uow.QueryAsync(
-            $"SELECT {Columns} {From} WHERE l.media_type = $scope AND h.outcome IS NULL AND h.settled_at IS NULL AND h.written_at <= $cutoff ORDER BY h.id",
+            $"SELECT {Columns} {From} WHERE l.media_type = $scope AND (h.outcome IS NULL OR h.outcome = $imported) AND h.settled_at IS NULL AND h.written_at <= $cutoff ORDER BY h.id",
             Read,
             ("$scope", mediaScope),
+            ("$imported", HandbackRules.Imported),
             ("$cutoff", TimestampColumns.Orm(writtenBefore)));
     }
 
