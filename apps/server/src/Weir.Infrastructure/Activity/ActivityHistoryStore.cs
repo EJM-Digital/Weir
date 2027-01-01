@@ -246,6 +246,13 @@ public sealed class ActivityHistoryStore
             where.Add(CurrentOnlyClause);
         }
 
+        if (filter.WithoutHousekeeping)
+        {
+            var names = ActivityHistory.HousekeepingEventTypes.Select((_, index) => $"@housekeeping_{index}").ToArray();
+            where.Add($"activity_events.event_type NOT IN ({string.Join(", ", names)})");
+            parameters.AddRange(ActivityHistory.HousekeepingEventTypes.Select((name, index) => ($"@housekeeping_{index}", (object?)name)));
+        }
+
         if (!string.IsNullOrEmpty(filter.File))
         {
             // A file's whole history: its path, or its name anywhere in a path.

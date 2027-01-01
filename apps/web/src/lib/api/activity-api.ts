@@ -26,6 +26,11 @@ export type ActivityRecentFilters = {
    * record.
    */
   current_only?: boolean;
+  /**
+   * Leaves out Weir's own routine checks, which come round all day whether or not anything happened. For a live list of
+   * the newest events, which they would otherwise fill.
+   */
+  without_housekeeping?: boolean;
   /** False leaves out the count of every matching entry, which a list that shows none does not need. */
   with_total?: boolean;
 };
@@ -66,6 +71,9 @@ export function activityRecentPath(options?: ActivityRecentFilters): string {
   }
   if (options?.current_only) {
     q.set("current_only", "true");
+  }
+  if (options?.without_housekeeping) {
+    q.set("without_housekeeping", "true");
   }
   if (options?.with_total === false) {
     q.set("with_total", "false");

@@ -30,6 +30,19 @@ describe("activity-api paths", () => {
     expect(asked(activityExportPath("csv", { current_only: true }))).toBeNull();
   });
 
+  it("leaves out Weir's routine checks only when told to, and never from the export", () => {
+    const asked = (path: string) =>
+      new URL(path, "http://x").searchParams.get("without_housekeeping");
+
+    expect(asked(activityRecentPath({ without_housekeeping: true }))).toBe(
+      "true",
+    );
+    expect(asked(activityRecentPath({}))).toBeNull();
+    expect(
+      asked(activityExportPath("csv", { without_housekeeping: true })),
+    ).toBeNull();
+  });
+
   it("leaves out the count only when told to", () => {
     const sent = (path: string) =>
       new URL(path, "http://x").searchParams.get("with_total");

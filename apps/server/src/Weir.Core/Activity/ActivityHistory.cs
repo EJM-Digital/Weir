@@ -36,7 +36,8 @@ public sealed record ActivityFilter(
     string? File = null,
     string? About = null,
     bool KnownFilesOnly = false,
-    bool CurrentOnly = false)
+    bool CurrentOnly = false,
+    bool WithoutHousekeeping = false)
 {
     public static readonly ActivityFilter None = new();
 }
@@ -55,6 +56,13 @@ public static class ActivityHistory
 
     /// <summary>The most rows one export returns.</summary>
     public const int ExportMaxRows = 50_000;
+
+    /// <summary>Weir's own routine checks. They come round all day whether or not anything happened, so a live list leaves them out.</summary>
+    public static readonly IReadOnlyList<string> HousekeepingEventTypes =
+    [
+        ActivityEventTypes.ProcessingWorkTempStaleSweepCompleted,
+        ActivityEventTypes.ProcessingFailureCleanupSweepCompleted,
+    ];
 
     /// <summary><c>module=system</c> means every module but these.</summary>
     public static readonly IReadOnlyList<string> SystemModules = ["processing"];

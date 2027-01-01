@@ -73,6 +73,13 @@ public sealed class WorkTempStaleSweepHandler : IJobHandler
             Sweep(root, cutoff, protectedNames, tally);
         }
 
+        // The timer looks every half hour or so, all day. A look that found nothing is not news, and recording each one buried what
+        // Weir did to the owner's files. One a person asked for always answers.
+        if (trigger == "scheduled" && tally is { Removed: 0, NotRemoved: 0, UnreadableFolders: 0 })
+        {
+            return;
+        }
+
         var removed = tally.Removed;
         var label = scope == "tv" ? "TV" : "Movies";
         var detail = new WireObject()

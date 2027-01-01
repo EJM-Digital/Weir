@@ -37,6 +37,30 @@ public sealed class ActivityHistoryStoreTests
     }
 
     [Fact]
+    public async Task Days_of_routine_checks_do_not_push_a_finished_film_off_a_live_list()
+    {
+        using var fixture = new StoreFixture();
+        var uow = await UnitOfWork.OpenAsync(fixture.Database);
+        await using (uow)
+        {
+            await SqliteActivityWriter.RecordAsync(uow, new ActivityEventDraft(ActivityEventTypes.ProcessingFileRemuxPassCompleted, "processing", "The film", "{}"));
+            for (var i = 0; i < 100; i++)
+            {
+                await SqliteActivityWriter.RecordAsync(uow, new ActivityEventDraft(
+                    i % 2 == 0 ? ActivityEventTypes.ProcessingWorkTempStaleSweepCompleted : ActivityEventTypes.ProcessingFailureCleanupSweepCompleted, "processing", "A check", "{}"));
+            }
+
+            await uow.CommitAsync();
+
+            var everything = await _history.ListRecentAsync(uow, ActivityFilter.None, 80, beforeId: null);
+            var live = await _history.ListRecentAsync(uow, new ActivityFilter(WithoutHousekeeping: true), 80, beforeId: null);
+
+            Assert.DoesNotContain(everything.Items, row => row.Title == "The film");
+            Assert.Equal("The film", Assert.Single(live.Items).Title);
+        }
+    }
+
+    [Fact]
     public async Task A_rollback_notifies_nobody()
     {
         using var fixture = new StoreFixture();
