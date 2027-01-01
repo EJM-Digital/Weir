@@ -20,6 +20,10 @@ public sealed class LibraryCleansApiTests
         return (client, libraryId);
     }
 
+    /// <summary>A time Weir still keeps Activity for: an event older than that is cleared as Weir starts, sometimes before the test reads it.</summary>
+    private static string Recent(int hoursAgo) =>
+        DateTime.UtcNow.AddHours(-hoursAgo).ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
+
     private static Task SeedEventAsync(WeirTestServer server, string eventType, long libraryId, string path, string title, string createdAt) =>
         TestDatabase.ExecuteAsync(
             server,
@@ -39,8 +43,8 @@ public sealed class LibraryCleansApiTests
     {
         await using var server = await ApiTestClient.StartServerAsync();
         var (client, libraryId) = await SignInWithALibraryAsync(server);
-        await SeedEventAsync(server, "library.file_failed", libraryId, "/films/Heat (1995).mkv", "The file was in use.", "2026-09-20 10:00:00");
-        await SeedEventAsync(server, "library.file_cleaned", libraryId, "/films/Heat (1995).mkv", "Cleaned Heat (1995).mkv: removed 1 audio track.", "2026-09-21 10:00:00");
+        await SeedEventAsync(server, "library.file_failed", libraryId, "/films/Heat (1995).mkv", "The file was in use.", Recent(hoursAgo: 49));
+        await SeedEventAsync(server, "library.file_cleaned", libraryId, "/films/Heat (1995).mkv", "Cleaned Heat (1995).mkv: removed 1 audio track.", Recent(hoursAgo: 25));
 
         var clean = Assert.Single(await CleansAsync(client));
 
@@ -55,8 +59,8 @@ public sealed class LibraryCleansApiTests
     {
         await using var server = await ApiTestClient.StartServerAsync();
         var (client, libraryId) = await SignInWithALibraryAsync(server);
-        await SeedEventAsync(server, "processing.file_remux_pass_completed", libraryId, "Heat/heat.mkv", "Finished.", "2026-09-21 10:00:00");
-        await SeedEventAsync(server, "library.file_skipped", libraryId, "/films/Up.mkv", "This file already matches the workflow's rules; nothing to clean.", "2026-09-21 11:00:00");
+        await SeedEventAsync(server, "processing.file_remux_pass_completed", libraryId, "Heat/heat.mkv", "Finished.", Recent(hoursAgo: 25));
+        await SeedEventAsync(server, "library.file_skipped", libraryId, "/films/Up.mkv", "This file already matches the workflow's rules; nothing to clean.", Recent(hoursAgo: 24));
 
         var clean = Assert.Single(await CleansAsync(client));
 
@@ -68,8 +72,8 @@ public sealed class LibraryCleansApiTests
     {
         await using var server = await ApiTestClient.StartServerAsync();
         var (client, libraryId) = await SignInWithALibraryAsync(server);
-        await SeedEventAsync(server, "library.file_cleaned", libraryId, "/films/Heat (1995).mkv", "Cleaned.", "2026-09-21 10:00:00");
-        await SeedEventAsync(server, "library.file_cleaned", libraryId, "/films/Up (2009).mkv", "Cleaned.", "2026-09-21 11:00:00");
+        await SeedEventAsync(server, "library.file_cleaned", libraryId, "/films/Heat (1995).mkv", "Cleaned.", Recent(hoursAgo: 25));
+        await SeedEventAsync(server, "library.file_cleaned", libraryId, "/films/Up (2009).mkv", "Cleaned.", Recent(hoursAgo: 24));
 
         var clean = Assert.Single(await CleansAsync(client, "?path_contains=heat"));
 
