@@ -140,7 +140,8 @@ RUN if id -u ubuntu >/dev/null 2>&1; then userdel --remove ubuntu; fi \
 # /opt/weir stays root:root (the default for a RUN/COPY with no --chown, since the build runs as
 # root): the app it runs as `weir` should not be able to rewrite its own binary or web assets if a
 # request handler is ever compromised. Only /data/weir (WEIR_HOME) and /home/weir are weir's.
-COPY --from=server-build /out/Weir /opt/weir/Weir
+# SQLite's library sits beside the program, so nothing is unpacked into a temp folder at the first start (#1453).
+COPY --from=server-build /out/Weir /out/libe_sqlite3.so /opt/weir/
 RUN chmod 755 /opt/weir/Weir
 COPY --from=web /src/apps/web/dist /opt/weir/web-dist
 COPY docker/entrypoint.sh /entrypoint.sh

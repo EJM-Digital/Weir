@@ -36,6 +36,7 @@ The job ids and display names below are the same in both repositories.
 | `changes` | always | Turns the paths a change touches into one `run_*` flag per job. A manual run turns every flag on. |
 | `repo-checks` | always | Checks of the repository itself: actions pinned, workflow hygiene, the release gate shape, the `ci-passed` tests, and the repository's own text checks. Takes seconds. |
 | `server-linux` | when `run_server_linux` | Builds the server with warnings as errors, runs its tests and scans its NuGet packages for vulnerabilities, on Linux. |
+| `scripts-windows` | when `run_scripts_windows` | Runs the script tests that need Windows PowerShell, which skip on Linux; nothing may skip here. |
 | `server-windows` | when `run_server_windows` | Builds the server with warnings as errors and runs its tests, on Windows. |
 | `web-dist` | when `run_web` | Builds the web app once (design tokens, types, bundle budget) and hands the result to the jobs that serve it. |
 | `web` | when `run_web` | Checks the web app's API types, lint and formatting, runs its unit tests, guards against dead code and audits its npm packages. |

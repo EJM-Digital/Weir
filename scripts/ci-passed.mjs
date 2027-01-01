@@ -18,6 +18,8 @@ export const GATES = {
   "repo-checks": null,
   // Reads main's history, so it is a job of its own with a full clone (scripts/check-no-silent-reverts.mjs).
   "no-silent-reverts": null,
+  // The script tests that need Windows PowerShell (scripts/check-node-test-skips.mjs).
+  "scripts-windows": "run_scripts_windows",
   "server-linux": "run_server_linux",
   "server-windows": "run_server_windows",
   "web-dist": "run_web",

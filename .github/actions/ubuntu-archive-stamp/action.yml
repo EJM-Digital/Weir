@@ -20,7 +20,8 @@ runs:
       shell: bash
       run: |
         modified() {
-          curl --fail --silent --show-error --head --retry 3 --max-time 30 "$1" \
+          # --retry alone does not try again when the mirror drops the connection without answering (curl 52, #1438).
+          curl --fail --silent --show-error --head --retry 5 --retry-all-errors --retry-delay 5 --max-time 30 "$1" \
             | tr -d '\r' | sed -n 's/^[Ll]ast-[Mm]odified: //p'
         }
         security="$(modified http://security.ubuntu.com/ubuntu/dists/noble-security/InRelease)"

@@ -147,6 +147,19 @@ try {
     throw "Packaged Weir server did not become ready at $readyUrl."
   }
 
+  # #1453: the server loads its native libraries from its own folder. One unpacked into the temp folder can be deleted by
+  # anything that clears it, and the database library is one of them.
+  $nativeModules = @((Get-Process -Id $proc.Id).Modules | ForEach-Object { $_.FileName })
+  $sqliteModule = @($nativeModules | Where-Object { (Split-Path -Leaf $_) -eq "e_sqlite3.dll" })
+  if ($sqliteModule.Count -ne 1 -or (Split-Path -Parent $sqliteModule[0]) -ne $packagePath) {
+    throw "The packaged server should load e_sqlite3.dll from $packagePath, but loaded: $($sqliteModule -join ', ')"
+  }
+  $unpackedModules = @($nativeModules | Where-Object { $_ -like "*\.net\WeirServer\*" })
+  if ($unpackedModules) {
+    throw "The packaged server loaded files it unpacked into a temp folder: $($unpackedModules -join ', ')"
+  }
+  Write-Host "Packaged server loads its native libraries from its own folder."
+
   # Prove the exact packaged server can pass an intentional edge-case file
   # through unchanged, publish it to the configured processed tree, and only
   # then remove the watched source. This is a real filesystem lifecycle test,

@@ -33,6 +33,8 @@ $ProgressPreference = "SilentlyContinue"
 #   server\WeirServer.exe             the server (Weir.Host publishes as Weir.exe, renamed so it does
 #                                     not collide with the tray's own Weir.exe; the tray's
 #                                     FindServerExeDirectory looks for this name)
+#   server\e_sqlite3.dll              the database library, and ASP.NET's own native one; they sit beside
+#                                     the exe so nothing is unpacked into the temp folder (#1453)
 #   server\web-dist\                  the built web app (the tray sets WEIR_WEB_DIST to it)
 #   server\bin\ffmpeg\{ffmpeg,ffprobe}.exe + av*.dll
 #                                     found by the server's MediaToolResolver as <app>\bin\ffmpeg;
