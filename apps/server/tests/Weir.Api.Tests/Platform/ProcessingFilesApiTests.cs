@@ -344,6 +344,37 @@ public sealed class ProcessingFilesApiTests
         Assert.Null((await ApiTestClient.Json(uncounted))!["total"]);
     }
 
+    [Fact]
+    public async Task A_live_list_can_leave_out_the_routine_checks_and_the_log_keeps_them()
+    {
+        await using var server = await ApiTestClient.StartServerAsync();
+        await TestDatabase.SeedAdminAsync(server);
+        var client = new ApiTestClient(server);
+        await client.SignInAsync();
+        var libraryId = await SeedLibraryAsync(server);
+        await RecordPassAsync(server, libraryId, "Film/film.mkv", "Film cleaned", ok: true);
+        foreach (var check in (string[])[ActivityEventTypes.ProcessingWorkTempStaleSweepCompleted, ActivityEventTypes.ProcessingFailureCleanupSweepCompleted])
+        {
+            await TestDatabase.ExecuteAsync(
+                server,
+                "INSERT INTO activity_events (event_type, module, title) VALUES ($type, 'processing', 'A check')",
+                ("$type", check));
+        }
+
+        Assert.DoesNotContain("A check", await TitlesAsync("?without_housekeeping=true"));
+        Assert.Contains("Film cleaned", await TitlesAsync("?without_housekeeping=true"));
+        Assert.Equal(2, (await TitlesAsync("?without_housekeeping=false")).Count(title => title == "A check"));
+        Assert.Equal(2, (await TitlesAsync(string.Empty)).Count(title => title == "A check"));
+        using var unreadable = await client.GetAsync("/api/v1/activity/recent?without_housekeeping=sometimes");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, unreadable.StatusCode);
+
+        async Task<string[]> TitlesAsync(string query)
+        {
+            using var response = await client.GetAsync("/api/v1/activity/recent" + query);
+            return [.. (await ApiTestClient.Json(response))!["items"]!.AsArray().Select(item => item!["title"]!.GetValue<string>())];
+        }
+    }
+
     private static async Task<string[]> PassTitlesAsync(ApiTestClient client, string query)
     {
         using var response = await client.GetAsync("/api/v1/activity/recent?event_type=" + ActivityEventTypes.ProcessingFileRemuxPassCompleted + query);
