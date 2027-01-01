@@ -147,7 +147,7 @@
     { "file": "Weir.Infrastructure/MediaManagers/HandbackStore.cs", "calls": 1, "paths": ["manager-word-release", "unclaimed-handback-cleanup"] },
     { "file": "Weir.Infrastructure/MediaManagers/ReconciliationService.cs", "calls": 1, "paths": ["repair-temp-artifact"] },
     { "file": "Weir.Infrastructure/Processing/OutputOwnership.cs", "calls": 1, "paths": ["remux-pass", "pass-through"] },
-    { "file": "Weir.Infrastructure/Processing/ReleaseFolderRemoval.cs", "calls": 2, "paths": ["remux-pass", "watched-folder-scan"] },
+    { "file": "Weir.Infrastructure/Processing/ReleaseFolderRemoval.cs", "calls": 3, "paths": ["remux-pass", "watched-folder-scan"] },
     { "file": "Weir.Infrastructure/Processing/WatchedFolderScanOps.cs", "calls": 2, "seams": ["ReleaseFolderRemoval.Remove"], "paths": ["watched-folder-scan", "write-probe"] },
     { "file": "Weir.Infrastructure/Processing/RemuxPass/FileLifecycle.cs", "calls": 13, "paths": ["remux-pass", "pass-through"] },
     { "file": "Weir.Infrastructure/Processing/RemuxPass/HistoryFileRemovalService.cs", "seams": ["RejectRoutes.Through", "RemuxPassPaths.CleanupRejectedFile"], "paths": ["delete-download-by-hand"] },
