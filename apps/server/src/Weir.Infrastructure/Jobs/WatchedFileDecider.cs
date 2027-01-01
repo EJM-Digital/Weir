@@ -94,6 +94,13 @@ internal sealed class WatchedFileDecider
             return new WatchedFileDecision { RelativePath = rel };
         }
 
+        // A file a pass is working on belongs to that pass: judging it again here would put it back to waiting on every screen
+        // until the pass ended. A row left as processing with no pass for it still gets the closer look, so it is picked up again.
+        if (previous is { Status: ProcessingFileStatuses.Processing } && _lookups.ActivePasses.Contains(rel))
+        {
+            return Touch(rel, previous);
+        }
+
         if (Settled(file, rel, previous) is { } settled)
         {
             return settled;

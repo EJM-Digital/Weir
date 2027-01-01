@@ -42,6 +42,8 @@ public static partial class ReleaseFolderRemoval
 
     public const string UnreadableFolderReason = "Weir could not look through the whole release folder, so it removed only this file.";
 
+    public const string SampleReason = "This file is a sample clip, not the film, so Weir removed only the clip and left its folder in place.";
+
     /// <summary>A sample clip is smaller than this; anything larger is treated as a film whatever it is called.</summary>
     public const long SampleMaxBytes = 300L * 1024 * 1024;
 
@@ -68,6 +70,14 @@ public static partial class ReleaseFolderRemoval
         if (PathContainment.HasLinkBelowRoot(root, folder, files))
         {
             return new ReleaseRemoval(ReleaseRemovalKind.NothingRemoved, LinkedFolderReason);
+        }
+
+        // While a download is still unpacking, its sample can be the only video there and the film only archives, so a sample
+        // never decides what becomes of the folder.
+        if (IsSample(Path.GetFileName(file)) && files.FileExists(file) && files.GetLength(file) < SampleMaxBytes)
+        {
+            DeleteIfStillThere(() => files.DeleteFile(file));
+            return new ReleaseRemoval(ReleaseRemovalKind.FileOnly, SampleReason);
         }
 
         bool? othersPresent;

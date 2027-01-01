@@ -87,6 +87,36 @@ public sealed class WatchedFileDeciderTests : IDisposable
         Assert.Equal(ProcessingFileStatuses.Processed, (await _world.RowAsync(library, Film))!.Status);
     }
 
+    [Theory]
+    [InlineData(10)]
+    [InlineData(4)]
+    public async Task A_file_weir_is_working_on_keeps_saying_so_when_a_scan_sees_it(int bytesTheScanLastSaw)
+    {
+        var library = await _world.WorkflowAsync();
+        _world.Write(Film, 10);
+        await SeenAsync(library, ProcessingFileStatuses.Processing, bytesTheScanLastSaw);
+        await _world.Store.Execute(
+            $"INSERT INTO jobs (dedupe_key, job_kind, status, payload_json) VALUES ('running-pass', '{RemuxPassOutcomes.JobKind}', 'leased', " +
+            $"'{{\"relative_media_path\":\"{Film}\",\"media_scope\":\"movie\",\"library_id\":{library}}}')");
+
+        await _world.ScanAsync(library);
+
+        var row = (await _world.RowAsync(library, Film))!;
+        Assert.Equal((ProcessingFileStatuses.Processing, "Seen before."), (row.Status, row.StatusReason));
+    }
+
+    [Fact]
+    public async Task A_file_left_as_being_worked_on_with_no_pass_for_it_is_picked_up_again()
+    {
+        var library = await _world.WorkflowAsync();
+        _world.Write(Film, 10);
+        await SeenAsync(library, ProcessingFileStatuses.Processing, 10);
+
+        await _world.ScanAsync(library);
+
+        Assert.Equal(["Film/film.mkv"], await _world.QueuedPathsAsync());
+    }
+
     private const string BookedReason = "Weir has another look at this file booked, and leaves it alone until then.";
 
     /// <summary>A film a pass cleaned and recorded the fingerprint of, with the completion record and the output the interrupted removal waits on.</summary>
