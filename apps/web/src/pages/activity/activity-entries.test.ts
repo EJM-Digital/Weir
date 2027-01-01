@@ -310,6 +310,16 @@ describe("the files that wait on a person", () => {
     expect(entryMeaning(downloadEntry(extra))).toBe("idle");
   });
 
+  it("never include a sample clip: there is nothing to do about one", () => {
+    const clip = file({
+      status: "skipped",
+      status_reason: "Skipped because this is a sample clip.",
+      skip_kind: "sample_clip",
+    });
+
+    expect(waitsOnAPerson(clip)).toBe(false);
+  });
+
   it("go by the skip's code, never its sentence", () => {
     expect(
       waitsOnAPerson(

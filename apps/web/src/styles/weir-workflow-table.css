@@ -89,9 +89,11 @@
   white-space: nowrap;
 }
 
-/* The name and its media-type chip stay on one line; a long name is cut, never the chip. */
+/* The name and its media-type chip share a line while there is room; when there is not the chip goes under the name, so a
+   short name such as "Films" is never cut for it. */
 .mm-workflow-name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
   min-width: 0;

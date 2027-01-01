@@ -48,6 +48,7 @@
   margin: 0;
   font-size: var(--mm-type-body);
   line-height: 1.4;
+  overflow-wrap: anywhere;
   color: var(--mm-st);
 }
 
@@ -260,6 +261,7 @@
 }
 
 .mm-need__reason {
+  overflow-wrap: anywhere;
   color: var(--mm-text2);
 }
 

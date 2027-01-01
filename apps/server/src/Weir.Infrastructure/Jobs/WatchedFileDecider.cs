@@ -14,7 +14,6 @@ internal sealed class WatchedFileDecider
     private readonly WatchedFolderScan _scan;
     private readonly WatchedFolderScanLookups _lookups;
     private readonly UnitOfWork _reads;
-    private readonly HashSet<string> _queuedThisRun = new(StringComparer.Ordinal);
     private readonly Lazy<string?> _outputFolderProblem;
 
     /// <param name="scan">What the scan knows before its first file.</param>
@@ -176,7 +175,7 @@ internal sealed class WatchedFileDecider
             return Rejected(decision, write, file.FullPath, new LibraryAdmissionRejection(SampleClips.Reason, "skipped_sample_clip", SkipKinds.SampleClip));
         }
 
-        if (dispatch.Verdict != WatchedFileDispatchOutcome.Proceed || !_queuedThisRun.Add(rel) || _lookups.ActivePasses.Contains(rel))
+        if (_lookups.ActivePasses.Contains(rel))
         {
             return decision;
         }

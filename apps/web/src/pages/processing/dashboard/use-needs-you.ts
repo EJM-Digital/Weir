@@ -14,8 +14,10 @@ import {
   failedJobsOf,
   waitingFiles,
   type NeedGroup,
+  type WorkflowProblem,
 } from "./needs-model";
 
+const NO_PROBLEMS: readonly WorkflowProblem[] = [];
 const FAILED_JOBS_KEYS = [
   processingKeys.jobsInspectionList("failed", FAILED_JOBS_LIMIT, true),
 ] as const;
@@ -39,11 +41,13 @@ export type NeedsYou = {
 /**
  * What needs a person: the files, narrowed to one workflow or across all of them, and to one kind of work or both,
  * and, in the groups, what is wrong with Weir itself, which no narrowing hides. The Needs you panel, the Today tile's
- * count and the sidebar's badge all read this, so they cannot disagree; they share its queries.
+ * count and the sidebar's badge all read this, so they cannot disagree; they share its queries. Only the panel, which sits
+ * beside Health, passes the workflows whose folders need a fix.
  */
 export function useNeedsYou(
   workflowId: number | null | undefined,
   filter: Filter = "all",
+  workflowProblems: readonly WorkflowProblem[] = NO_PROBLEMS,
 ): NeedsYou {
   const workflows = useProcessingLibrariesQuery();
   const readiness = useSystemReadinessQuery();
@@ -72,6 +76,7 @@ export function useNeedsYou(
       workflowId,
       readiness: readinessData,
       failedJobs: failedJobsOf(failedJobRows ?? []),
+      workflowProblems,
       filter,
       files,
     });
@@ -87,6 +92,7 @@ export function useNeedsYou(
     filter,
     readinessData,
     failedJobRows,
+    workflowProblems,
     files,
     filesError,
     filesPending,

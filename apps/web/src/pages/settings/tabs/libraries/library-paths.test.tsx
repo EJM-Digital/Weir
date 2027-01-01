@@ -15,10 +15,28 @@ describe("where a workflow writes its cleaned files", () => {
     expect(screen.getByText("/out")).toBeInTheDocument();
   });
 
-  it("says a workflow with no folders cleans files where they are", () => {
+  it("says a workflow with no folders and no media manager is not set up", () => {
     render(
       <OutputFolderCell
-        library={library({ watched_folder: "", output_folder: "" })}
+        library={library({
+          watched_folder: "",
+          output_folder: "",
+          manager_connection_ids: [],
+        })}
+      />,
+    );
+
+    expect(screen.getByText("Not set up")).toBeInTheDocument();
+  });
+
+  it("says a linked workflow with no folders cleans files where they are", () => {
+    render(
+      <OutputFolderCell
+        library={library({
+          watched_folder: "",
+          output_folder: "",
+          manager_connection_ids: [1],
+        })}
       />,
     );
 

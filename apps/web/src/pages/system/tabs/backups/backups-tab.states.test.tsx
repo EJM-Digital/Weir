@@ -96,7 +96,9 @@ describe("Backups: the list of stored backups", () => {
     expect(
       await screen.findByTestId("suite-configuration-backup-directory"),
     ).toHaveTextContent(NEWEST.directory);
-    expect(screen.getByText("Keeps the latest 5")).toBeVisible();
+    expect(
+      screen.getByText("Keeps the latest 5 you make and 5 scheduled"),
+    ).toBeVisible();
   });
 });
 

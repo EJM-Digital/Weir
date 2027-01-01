@@ -66,6 +66,25 @@ function renderHealth() {
   return { client, ...renderHook(() => useHealth([movies]), { wrapper }) };
 }
 
+describe("a workflow that is not set up", () => {
+  it("is left out: it has no folders to check", () => {
+    const client = new QueryClient();
+    const blank = {
+      ...movies,
+      watched_folder: "",
+      output_folder: "",
+      manager_connection_ids: [] as number[],
+    };
+    const { result } = renderHook(() => useHealth([blank]), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    expect(result.current.workflows).toEqual([]);
+  });
+});
+
 describe("useHealth", () => {
   it("says a workflow was checked when the server last looked, not when this page last read", async () => {
     vi.mocked(fetchLibraryFolderChain).mockResolvedValue(answer);

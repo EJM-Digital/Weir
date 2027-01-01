@@ -130,6 +130,19 @@
   line-height: 17px;
 }
 
+/* On a phone the controls take the width there is and wrap in it, instead of running off the side of the card. */
+@media (max-width: 640px) {
+  .mm-panel__head:has(> .mm-panel__aside) {
+    flex-wrap: wrap;
+  }
+
+  .mm-panel__aside {
+    flex: 0 1 auto;
+    max-width: 100%;
+    gap: 8px 12px;
+  }
+}
+
 /* A picker in a card's header is a card control's height, as the buttons beside it are, and sits in the header's own
    padding so the header stays 48px tall like every card's. */
 .mm-panel__aside .mm-input {

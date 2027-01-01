@@ -209,6 +209,40 @@ public sealed class SystemOverviewApiTests
     }
 
     [Fact]
+    public async Task A_start_whose_database_update_fails_says_so_and_leaves_the_database_as_it_was()
+    {
+        var home = Path.Join(Path.GetTempPath(), "weir-api-tests-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var error = await Assert.ThrowsAsync<DatabaseUpgradeException>(() => WeirTestServer.StartAsync(
+                home: home,
+                prepareHome: path =>
+                {
+                    SeedDatabaseAtBaseline(path);
+                    using var seed = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Join(path, "data", "weir.sqlite3")};Pooling=False");
+                    seed.Open();
+                    using var inTheWay = seed.CreateCommand();
+                    inTheWay.CommandText = "CREATE TABLE recovery_codes (something_else TEXT)";
+                    inTheWay.ExecuteNonQuery();
+                }));
+
+            var lines = File.ReadAllText(Path.Join(home, StartupNotes.ErrorFileName)).Split('\n', 2);
+            Assert.Equal(DatabaseUpgradeException.Headline, lines[0]);
+            Assert.Equal(error.Message, lines[1]);
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Path.Join(home, "data", "weir.sqlite3")};Pooling=False");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT version_num FROM alembic_version";
+            Assert.Equal("0036_drop_pruner_tables", command.ExecuteScalar());
+        }
+        finally
+        {
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            Directory.Delete(home, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task A_start_that_cannot_save_the_copy_does_not_update_the_database()
     {
         var home = Path.Join(Path.GetTempPath(), "weir-api-tests-" + Guid.NewGuid().ToString("N"));

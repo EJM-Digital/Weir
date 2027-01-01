@@ -12,6 +12,7 @@ import {
   type ProcessingLibrary,
 } from "../../../../lib/processing/libraries-api";
 import {
+  isSetUp,
   workflowKindNote,
   workflowKindOf,
 } from "../../../../lib/processing/workflow-kind";
@@ -216,8 +217,8 @@ export function LibraryRow({
         <MmOnOffSwitch
           id={`processing-library-enabled-${library.id}`}
           label={`${library.name} enabled`}
-          enabled={library.enabled}
-          disabled={!editable}
+          enabled={library.enabled && isSetUp(library)}
+          disabled={!editable || !isSetUp(library)}
           onChange={(next) => {
             if (next !== library.enabled) actions.onToggle(library);
           }}

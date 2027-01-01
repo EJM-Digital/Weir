@@ -1,6 +1,7 @@
 import { holdResolvesItself } from "../processing/reason-words";
 import {
   isBelowMinimumSize,
+  isSampleClip,
   type ProcessingFile,
   type ProcessingFileStatus,
 } from "../../lib/processing/files-api";
@@ -155,7 +156,7 @@ const SKIPPED_BY_RULE = /^skipped because/i;
 
 /**
  * Whether a file waits on a person: a failure, a rejection, a hold with no clock on it that is not Weir's own wait to settle, or a skip by a rule. A file under the
- * workflow's minimum size is left out: the minimum is doing its job, skipping samples and extras. The badge, Needs you panel
+ * workflow's minimum size, or a sample clip, is left out: the rule is doing its job. The badge, Needs you panel
  * and Activity chip count the same files.
  */
 export function waitsOnAPerson(file: ProcessingFile): boolean {
@@ -167,7 +168,9 @@ export function waitsOnAPerson(file: ProcessingFile): boolean {
       return !file.hold_until && !holdResolvesItself(file.status_reason);
     case "skipped":
       return (
-        SKIPPED_BY_RULE.test(file.status_reason) && !isBelowMinimumSize(file)
+        SKIPPED_BY_RULE.test(file.status_reason) &&
+        !isBelowMinimumSize(file) &&
+        !isSampleClip(file)
       );
     default:
       return false;

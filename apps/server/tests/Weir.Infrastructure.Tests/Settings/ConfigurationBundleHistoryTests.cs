@@ -95,6 +95,39 @@ public sealed class ConfigurationBundleHistoryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_workflow_whose_old_number_another_one_has_now_comes_back_under_a_new_number()
+    {
+        var backup = await BuildAsync();
+        var first = ((WireString)Library(backup, 0)["name"]).Value;
+        var second = ((WireString)Library(backup, 1)["name"]).Value;
+        var (a, b) = (((WireInteger)Library(backup, 0)["id"]).Value, ((WireInteger)Library(backup, 1)["id"]).Value);
+        await _store.Execute($"DELETE FROM libraries WHERE id = {b}");
+        await _store.Execute($"UPDATE libraries SET name = '{second}', media_type = (SELECT '{((WireString)Library(backup, 1)["media_type"]).Value}'), created_at = '2001-01-01 00:00:00' WHERE id = {a}");
+
+        await ApplyAsync(backup);
+
+        Assert.Equal(1, await CountAsync($"SELECT count(*) FROM libraries WHERE id = {a} AND name = '{second}'"));
+        Assert.Equal(1, await CountAsync($"SELECT count(*) FROM libraries WHERE id <> {a} AND name = '{first}'"));
+    }
+
+    [Fact]
+    public async Task Rules_written_into_a_backup_by_hand_without_a_number_or_a_date_are_added()
+    {
+        var backup = await BuildAsync();
+        var rules = (WireArray)backup["rule_sets"];
+        var byHand = (WireObject)WireJsonParser.Parse(WireJsonWriter.Dumps(rules.Items[0], WireJsonFormat.Compact));
+        byHand.Remove("id");
+        byHand.Remove("created_at");
+        byHand.Set("name", "Made by hand");
+        backup.Set("rule_sets", new WireArray([.. rules.Items, byHand]));
+
+        await ApplyAsync(backup);
+
+        Assert.Equal(1, await CountAsync("SELECT count(*) FROM rule_sets WHERE name = 'Made by hand'"));
+        Assert.Equal(rules.Items.Count + 1, await CountAsync("SELECT count(*) FROM rule_sets"));
+    }
+
+    [Fact]
     public async Task A_workflow_with_files_still_queued_is_not_taken_away_and_nothing_changes()
     {
         var backup = await BuildAsync();
@@ -106,6 +139,10 @@ public sealed class ConfigurationBundleHistoryTests : IDisposable
         Assert.Contains("'Made later'", refusal.Message, StringComparison.Ordinal);
         Assert.Contains("1 job queued or running. Nothing was changed.", refusal.Message, StringComparison.Ordinal);
         Assert.Equal(1, await CountAsync("SELECT count(*) FROM libraries WHERE name = 'Made later'"));
+
+        await _store.Execute("INSERT INTO jobs (dedupe_key, job_kind, status, payload_json) VALUES ('busy too', 'processing.file.remux_pass.v1', 'pending', '{\"library_id\":77}')");
+        refusal = await Assert.ThrowsAsync<WireValueException>(() => ApplyAsync(backup));
+        Assert.Contains("2 jobs queued or running.", refusal.Message, StringComparison.Ordinal);
     }
 
     [Fact]

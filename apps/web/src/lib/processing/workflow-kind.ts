@@ -46,6 +46,23 @@ export function workflowKindOf(
   };
 }
 
+/**
+ * Whether the workflow has anything to work on: a folder of its own, or a media manager whose library it cleans in
+ * place. A new Weir starts with workflows that have neither, which do nothing until they are given folders.
+ */
+export function isSetUp(
+  workflow: Pick<
+    ProcessingLibrary,
+    "watched_folder" | "output_folder" | "manager_connection_ids"
+  >,
+): boolean {
+  return (
+    workflow.watched_folder.trim() !== "" ||
+    workflow.output_folder.trim() !== "" ||
+    workflow.manager_connection_ids.length > 0
+  );
+}
+
 export const WEIR_ONLY_LABEL = "Weir only";
 
 /** "A", "A and B", "A, B and C". */

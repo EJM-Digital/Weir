@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   isBelowMinimumSize,
+  isSampleClip,
+  wasRemovedByRule,
   processingFileLead,
   processingFileLogDownloadPath,
   processingFileStatusLabel,
@@ -80,6 +82,31 @@ describe("a skip code on a file that is not skipped", () => {
       ),
     ).toBe(true);
     expect(isBelowMinimumSize(notSkipped)).toBe(false);
+  });
+});
+
+describe("a sample clip", () => {
+  const SAMPLE = "Skipped because this is a sample clip.";
+
+  it("is a skip, and one a rule deleted says Removed", () => {
+    const left = file("skipped", SAMPLE, "sample_clip");
+    const removed = file("skipped", SAMPLE, "sample_clip_removed");
+
+    expect([left, removed].map(isSampleClip)).toEqual([true, true]);
+    expect([left, removed].map(wasRemovedByRule)).toEqual([false, true]);
+    expect(processingFileStatusLabel(removed)).toBe("Removed");
+    expect(processingFileLead(removed)).toBe("Removed: a sample clip.");
+  });
+
+  it("is one only while the file is skipped", () => {
+    const cleaned = file("processed", "", "sample_clip_removed");
+
+    expect(isSampleClip(cleaned)).toBe(false);
+    expect(wasRemovedByRule(cleaned)).toBe(false);
+  });
+
+  it("is not any other skip", () => {
+    expect(isSampleClip(file("skipped", "", "below_minimum_size"))).toBe(false);
   });
 });
 

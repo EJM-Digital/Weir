@@ -203,6 +203,7 @@
 
 /* The lanes: equal columns with dashed dividers; cards are placed in them by left and top. */
 .mm-pipe__lanes {
+  container: mm-lanes / inline-size;
   position: relative;
   min-height: 0;
   margin: 0 12px;
@@ -297,6 +298,19 @@ button.mm-pipe__card {
   display: block;
   width: calc(var(--pipe-tile-h, 69px) / 1.5);
   height: var(--pipe-tile-h, 69px);
+}
+
+/* In lanes this narrow (a tablet) the words need the poster's room: a film's name and what is happening to it matter more.
+   The poster stays measurable, since a finished one flies from there to Just finished. */
+@container mm-lanes (max-width: 800px) {
+  .mm-pipe__card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mm-pipe__tile {
+    position: absolute;
+    visibility: hidden;
+  }
 }
 
 .mm-pipe__text > * {

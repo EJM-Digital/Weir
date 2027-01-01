@@ -209,6 +209,24 @@ public sealed class ProcessingWatchedFolderScanDispatchJobHandlerTests
     }
 
     [Fact]
+    public async Task A_file_waiting_for_the_pass_already_queued_for_it_is_not_queued_again_when_originals_are_kept()
+    {
+        var (store, jobs, handler) = await BuildAsync();
+        using var _ = store;
+        var watched = store.Home.Join("watch");
+        var output = store.Home.Join("out");
+        Directory.CreateDirectory(watched);
+        Directory.CreateDirectory(output);
+        File.WriteAllBytes(Path.Combine(watched, "Queued Once 2001.mkv"), [1]);
+        var libraryId = await CreateLibraryAsync(store, watched, output, removeOriginalAfterSuccess: false);
+
+        await RunScanAsync(handler, jobs, libraryId, enqueueRemuxJobs: true);
+        await RunScanAsync(handler, jobs, libraryId, enqueueRemuxJobs: true);
+
+        Assert.Equal(1, await store.Scalar("SELECT COUNT(*) FROM jobs WHERE job_kind = 'processing.file.remux_pass.v1'"));
+    }
+
+    [Fact]
     public async Task A_file_matching_the_library_exclude_pattern_under_delete_file_is_removed_and_recorded_skipped()
     {
         var (store, jobs, handler) = await BuildAsync();

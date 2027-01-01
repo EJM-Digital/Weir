@@ -1,5 +1,6 @@
 import { useLocation } from "react-router-dom";
 
+import { HeaderVersion } from "./header-version";
 import { HeaderStatus } from "./header-status";
 import { pageMeta } from "./nav-model";
 import { PauseControl } from "./pause-control";
@@ -69,6 +70,7 @@ export function ShellHeader({ menuOpen, onToggleMenu }: ShellHeaderProps) {
         ) : null}
         <div className="mm-header__line">
           <Title className="mm-header__title">{meta.title}</Title>
+          {pathname === "/" ? <HeaderVersion /> : null}
           <div className="mm-header__tabs" ref={tabsSlotRef} />
         </div>
       </div>

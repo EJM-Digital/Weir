@@ -10,6 +10,7 @@ import {
   libraryFolderChainOptions,
 } from "../../../lib/processing/libraries-queries";
 import type { LibraryFolderChain } from "../../../lib/processing/library-folder-chain-api";
+import { isSetUp } from "../../../lib/processing/workflow-kind";
 import { useMediaToolsQuery } from "../../../lib/system/media-tools";
 import { useServerLooks } from "../../../lib/system/use-server-looks";
 import {
@@ -75,7 +76,7 @@ function inScope(
 }
 
 /**
- * Each enabled workflow's folder-chain verdict, the connections and the tools: every part loads on its own. The server checks
+ * Each enabled workflow's (one not set up yet has nothing to check) folder-chain verdict, the connections and the tools: every part loads on its own. The server checks
  * the folders on its own while a browser watches and says on `folder_checks` when an answer changes.
  * Given a workflow, everything narrows to it: its chain, the managers it is linked to and the download
  * clients its chain names. The tools belong to Weir, so they stay.
@@ -86,7 +87,9 @@ export function useHealth(
 ): Health {
   const enabled = workflows.filter(
     (workflow) =>
-      workflow.enabled && (workflowId == null || workflow.id === workflowId),
+      workflow.enabled &&
+      isSetUp(workflow) &&
+      (workflowId == null || workflow.id === workflowId),
   );
   const client = useQueryClient();
   const chains = useQueries({

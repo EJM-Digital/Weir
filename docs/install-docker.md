@@ -261,6 +261,8 @@ Weir has two kinds of backup.
   rules and connections) and has **Back up now** and **Restore from file**. Copies are saved in `weir-data/backups`. A copy holds your
   connections' API keys, passwords and alert addresses only when you set a backup password there; they are locked with it, and a
   restore asks for it. Without a password they are left out and you enter them again after restoring.
+  Weir keeps the latest five you make and the latest five the schedule makes. They are on the same disk as Weir, so include
+  `weir-data/backups` in whatever already copies your server's files to a NAS or another machine.
 - **Everything, from Docker.** The whole `weir-data` folder is Weir's database, logs, secrets and backups. To copy
   it safely, stop Weir first so the database is not in the middle of a write:
 

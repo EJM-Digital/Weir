@@ -27,6 +27,28 @@ export const REJECTED_BY_RULES = "rules";
 /** The codes the server records for a skip under the workflow's minimum size (`SkipKinds`), and for one whose file it then removed. */
 const BELOW_MINIMUM_SIZE = "below_minimum_size";
 const BELOW_MINIMUM_SIZE_REMOVED = "below_minimum_size_removed";
+const SAMPLE_CLIP = "sample_clip";
+const SAMPLE_CLIP_REMOVED = "sample_clip_removed";
+
+/** Whether Weir skipped the file for being a release's sample clip, and not the film or episode itself. */
+export function isSampleClip(
+  file: Pick<ProcessingFile, "status" | "skip_kind">,
+): boolean {
+  return (
+    file.status === "skipped" &&
+    (file.skip_kind === SAMPLE_CLIP || file.skip_kind === SAMPLE_CLIP_REMOVED)
+  );
+}
+
+/** Whether a rule set to delete what it refuses removed the file: there is nothing left to act on. */
+export function wasRemovedByRule(
+  file: Pick<ProcessingFile, "status" | "skip_kind">,
+): boolean {
+  return (
+    wasRemovedBelowMinimumSize(file) ||
+    (file.status === "skipped" && file.skip_kind === SAMPLE_CLIP_REMOVED)
+  );
+}
 
 /** Whether the workflow's minimum size skipped the file: that is the minimum doing its job, and needs nobody. */
 export function isBelowMinimumSize(
@@ -50,7 +72,7 @@ export function wasRemovedBelowMinimumSize(
 
 /**
  * The plain word for a file's state. A rejection no media manager was asked about is just "Rejected", and a file
- * removed for being under the minimum size is "Removed".
+ * its rules removed is "Removed".
  */
 export function processingFileStatusLabel(
   file: Pick<ProcessingFile, "status" | "failure_class" | "skip_kind">,
@@ -58,7 +80,7 @@ export function processingFileStatusLabel(
   if (file.status === "rejected" && file.failure_class === REJECTED_BY_RULES) {
     return "Rejected";
   }
-  if (wasRemovedBelowMinimumSize(file)) return "Removed";
+  if (wasRemovedByRule(file)) return "Removed";
   return PROCESSING_FILE_STATUS_LABELS[file.status] ?? file.status;
 }
 
@@ -70,8 +92,10 @@ export function processingFileLead(
   >,
 ): string {
   const label = processingFileStatusLabel(file);
-  if (wasRemovedBelowMinimumSize(file)) {
-    return `${label}: under the workflow's minimum size.`;
+  if (wasRemovedByRule(file)) {
+    return isSampleClip(file)
+      ? `${label}: a sample clip.`
+      : `${label}: under the workflow's minimum size.`;
   }
   if (!file.status_reason) return label;
   // A reason that opens with the state's own word ("Rejected: …", "Skipped because …") stands alone.

@@ -15,10 +15,12 @@ import {
   NEEDS_A_LOOK_PATH,
   needUnits,
   needsLeftOut,
+  workflowProblems,
   type NeedGroup,
   type NeedRow,
 } from "./needs-model";
 import { NEEDS_PANEL_ID } from "./show-needs-panel";
+import { useHealth } from "./use-health";
 import { useNeedsYou } from "./use-needs-you";
 
 type RowHandlers = {
@@ -188,9 +190,11 @@ export function NeedsPanel({
   onOpen,
 }: NeedsPanelProps) {
   const workflows = useProcessingLibrariesQuery().data;
+  const health = useHealth(workflows ?? [], workflowId);
   const { groups, files, filesError, filesPending } = useNeedsYou(
     workflowId,
     filter,
+    workflowProblems(health.workflows),
   );
   const count = files.length;
   const [notice, setNotice] = useState<NeedNotice | null>(null);

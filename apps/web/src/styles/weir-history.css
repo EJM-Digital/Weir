@@ -91,6 +91,12 @@
     flex: 1 1 100%;
     order: 3;
   }
+
+  .mm-history-scope {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
 }
 
 .mm-history-empty {
@@ -230,6 +236,11 @@
   color: var(--mm-accent-bright);
 }
 
+/* The quiet outcome's grey is too faint on the chosen row's lighter ground. */
+.mm-history-table tr.is-selected .mm-history-what[data-status="idle"] {
+  color: var(--mm-text1);
+}
+
 /* The outcome chip may wrap in a narrow column rather than push the table sideways. */
 .mm-history-what {
   height: auto;
@@ -333,6 +344,7 @@
 }
 
 .mm-history-detail__lead {
+  overflow-wrap: anywhere;
   margin: -6px 0 0;
   font-size: var(--mm-type-body);
   line-height: 1.5;
@@ -382,6 +394,7 @@
 }
 
 .mm-history-note {
+  overflow-wrap: anywhere;
   font-size: var(--mm-type-body);
   color: var(--mm-text2);
 }

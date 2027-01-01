@@ -136,6 +136,13 @@ running `Weir-win-Setup.exe` over the top, is covered too; if that fails Weir st
 balloon say why. A Weir still running when the tray starts with an update waiting is asked for its copy first. **System › About** says where the latest copy is. Before a big upgrade you can also take
 a backup under **System › Backups**.
 
+## Back up
+
+**System › Backups** saves your workflows, rules and connections, on a schedule or with **Back up now**. Weir keeps the
+latest five you make and the latest five the schedule makes, in `C:\ProgramData\Weir\backups`. That is the same PC as Weir,
+so copy the folder to a NAS or another PC with whatever already backs this one up, or use **Download settings** and keep the
+file somewhere else.
+
 ## Go back to an earlier version
 
 **If the update failed and Weir won't start**, your data wasn't changed. Quit Weir from the tray icon, download the
