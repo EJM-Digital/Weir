@@ -97,6 +97,18 @@ public sealed class FileSystemSeamFaultTests : IDisposable
     }
 
     [Fact]
+    public void A_folder_hand_off_lists_past_a_folder_inside_it_that_cannot_be_opened()
+    {
+        Write("watch/Film (2001)/Film.mkv");
+        var files = new FaultingFileSystem();
+
+        var found = MediaManagerIntake.HandoffMediaFiles(new IntakeLibrary(1, "movie", _dir.Join("watch")), "Film (2001)", files);
+
+        Assert.Equal(["Film (2001)/Film.mkv"], found);
+        Assert.True(files.LastEnumeration!.IgnoreInaccessible);
+    }
+
+    [Fact]
     public void A_rejected_file_that_is_locked_when_it_is_deleted_stays_and_says_why()
     {
         var watched = _dir.Join("watch");

@@ -65,12 +65,14 @@ public sealed class ServerHostPortInUseTests
         using var rig = new StartRig();
         StartRig.Steer("WEIR_STANDIN_EXIT_CODE", ServerExitCodes.PortInUse.ToString(CultureInfo.InvariantCulture));
         StartRig.Steer("WEIR_STANDIN_SUCCEED_AT_ATTEMPT", "3");
+        var gaveUpWhileRetrying = new List<int>();
 
         var start = rig.Host.StartAsync(CancellationToken.None);
         await rig.DriveAsync(start, async delay =>
         {
             if (delay != ServerHealth.RetryDelay)
             {
+                gaveUpWhileRetrying.Add(rig.Host.GaveUpPortInUse);
                 return;
             }
 
@@ -84,6 +86,8 @@ public sealed class ServerHostPortInUseTests
 
         Assert.Equal(ServerPhase.Running, rig.Host.Phase);
         Assert.Equal(0, rig.Host.GaveUpPortInUse);
+        Assert.NotEmpty(gaveUpWhileRetrying);
+        Assert.All(gaveUpWhileRetrying, port => Assert.Equal(0, port));
         Assert.Contains("Weir started on attempt 3, after 2 failed attempts", rig.TrayLog, StringComparison.Ordinal);
         Assert.Contains(PortWords(rig), rig.TrayLog, StringComparison.Ordinal);
     }

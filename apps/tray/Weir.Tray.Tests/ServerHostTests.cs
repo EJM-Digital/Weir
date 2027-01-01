@@ -389,7 +389,7 @@ public sealed class ServerHostTests
         Assert.Contains("Start attempt 1 failed: exited with code", rig.TrayLog, StringComparison.Ordinal);
         Assert.Equal("2", rig.Starts[1].Attempt);
         Assert.StartsWith("attempt 1: exited with code", rig.Starts[1].Failures, StringComparison.Ordinal);
-        Assert.Contains("Weir started on attempt 2, after 1 failed attempt", rig.TrayLog, StringComparison.Ordinal);
+        Assert.Contains("Weir started on attempt 2, after 1 failed attempt: attempt 1: exited with code", rig.TrayLog, StringComparison.Ordinal);
     }
 
     [Fact(Timeout = TestTimeoutMs)]

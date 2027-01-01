@@ -16,9 +16,9 @@ public sealed partial class MediaManagerIntake
     private async Task SettleRepeatsAsync(
         UnitOfWork uow, MediaManagerImportEvent importEvent, IntakeLibrary library, string relativePath, List<(string Target, CleanedEarlier Earlier)> repeats)
     {
+        // Stryker disable once Block,Statement : equivalent, with no repeat the lines below only read the output folder and loop over nothing.
         if (repeats.Count == 0)
         {
-            // Stryker disable once Statement : Equivalent. With no repeat the lines below only read the output folder and loop over nothing.
             return;
         }
 

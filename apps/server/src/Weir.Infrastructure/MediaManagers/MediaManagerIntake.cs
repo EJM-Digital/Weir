@@ -393,11 +393,8 @@ public sealed partial class MediaManagerIntake
                     uow, connection, transaction, active, importEvent, dedupeKey, payload, target, ownerConnectionId, superseded).ConfigureAwait(false);
                 if (taken == Adoption.Adopted)
                 {
-                    foreach (var retired in GoneLooks.RetireOthers(connection, transaction, active, library.Id, target))
-                    {
-                        // Stryker disable once Statement : Equivalent. A remux pass and a pass-through are both file-lane kinds that are not maintenance, so TopicsMovedBy gives the same topics for both, and PublishOnCommit sends each topic once per unit of work; the takeover has already announced them.
-                        _jobs.AnnounceQueueChange(transaction, retired.JobKind);
-                    }
+                    // The takeover has already announced the change: a remux pass and a pass-through move the same topics, and each is sent once per commit.
+                    GoneLooks.RetireOthers(connection, transaction, active, library.Id, target);
 
                     covered.Add(target);
                     continue;

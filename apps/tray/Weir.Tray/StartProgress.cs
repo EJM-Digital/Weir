@@ -96,6 +96,7 @@ static class StartProgressFile
         {
             return Parse(JsonSerializer.Deserialize<Wire>(line.AsSpan(Prefix.Length), Json));
         }
+        // Stryker disable once Block : equivalent, an empty catch falls through to the method end, which returns null as well.
         catch (JsonException)
         {
             return null;

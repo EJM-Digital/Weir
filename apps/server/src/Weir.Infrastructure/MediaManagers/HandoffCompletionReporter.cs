@@ -196,6 +196,7 @@ public sealed partial class HandoffCompletionReporter
         {
             return WireJsonParser.Parse(await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false));
         }
+        // Stryker disable once Block : equivalent, an empty catch falls through to the method end, which returns null as well.
         catch (WireJsonDecodeException)
         {
             return null;

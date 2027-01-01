@@ -57,6 +57,34 @@ public sealed class HandoffWaitingReportTests
         Assert.Equal(0, await fixture.Db(uow => fixture.Reporter.SendWaitingReportsAsync(uow, "deluno"), commit: false));
     }
 
+    [Fact]
+    public async Task Telling_the_manager_about_one_file_leaves_another_file_that_is_still_waiting_as_it_was()
+    {
+        using var fixture = new MediaManagerFixture();
+        await fixture.AddConnectionAsync("deluno", "http://192.0.2.30:5099", "k1");
+        var library = await fixture.LibraryAsync("movie", fixture.Store.Home.Join("watched"));
+        await fixture.Db(async uow =>
+        {
+            await fixture.Ledger.RecordReceivedAsync(uow, "deluno", "h1", library, "Film/film.mkv");
+            return 0;
+        });
+        await fixture.Store.Execute(
+            $"INSERT INTO files (library_id, relative_path, status, status_reason) VALUES ({library}, 'Film/film.mkv', 'processed', 'Finished processing this file.')");
+        fixture.Http.Throw(HttpMethod.Post, Callback, Failure("refused"));
+        var payload =
+            $$$"""{"relative_media_path":"Film/film.mkv","library_id":{{{library}}},"media_scope":"movie","origin":{"source_key":"deluno","handoff_id":"h1","library_id":"lib-movies","callback_path":"{{{Callback}}}"}}""";
+        var result = (WireObject)WireJsonParser.Parse("""{"ok":true,"outcome":"live_output_written","output_file":"/out/Film/film.mkv","relative_media_path":"Film/film.mkv"}""");
+        await fixture.Db(uow => fixture.Reporter.ReportHandoffCompletionAsync(uow, payload, result), commit: false);
+        await fixture.Store.Execute(
+            "INSERT INTO files (library_id, relative_path, status, status_reason) SELECT library_id, 'Other/other.mkv', status, status_reason FROM files WHERE relative_path = 'Film/film.mkv'");
+
+        fixture.Http.Route(HttpMethod.Post, Callback, _ => FakeManagerHttp.Response(HttpStatusCode.OK));
+        Assert.Equal(1, await fixture.Db(uow => fixture.Reporter.SendWaitingReportsAsync(uow, "deluno"), commit: false));
+
+        Assert.Equal(1, await fixture.Store.Scalar("SELECT count(*) FROM files WHERE relative_path = 'Other/other.mkv' AND instr(status_reason, 'Waiting for Deluno') > 0"));
+        Assert.Equal(1, await fixture.Store.Scalar("SELECT count(*) FROM files WHERE relative_path = 'Film/film.mkv' AND instr(status_reason, 'Waiting for Deluno') = 0"));
+    }
+
     private static Exception Failure(string kind) => kind switch
     {
         "refused" => new HttpRequestException("No connection could be made because the target machine actively refused it."),

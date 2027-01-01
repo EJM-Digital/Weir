@@ -47,7 +47,7 @@ public sealed partial class HandoffLedgerStore
                 TimestampColumns.Parse(reader.GetValue(5))),
             ("$library", libraryId)).ConfigureAwait(false);
 
-        var comparison = PathCase.PathComparison(caseSensitive: !OperatingSystem.IsWindows());
+        var comparison = PathContainment.Comparison;
         var prefix = path + "/";
         var underPath = rows.Where(file => string.Equals(file.RelativePath, path, comparison) || file.RelativePath.StartsWith(prefix, comparison)).ToList();
 
@@ -370,7 +370,7 @@ public sealed partial class HandoffLedgerStore
     /// </summary>
     private static bool LeftAloneByTheWorkflow(HandoffFileRow file, IReadOnlyList<HandoffTarget> targets)
     {
-        var comparison = PathCase.PathComparison(caseSensitive: !OperatingSystem.IsWindows());
+        var comparison = PathContainment.Comparison;
         return file.Status == ProcessingFileStatuses.Skipped &&
                targets.FirstOrDefault(target => string.Equals(target.RelativePath, file.RelativePath, comparison)) is { Result: HandoffLedgerRules.Skipped } target &&
                FolderHandoffReports.MayBeLeftAlone(target, targets);

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Reflection;
 
 using Weir.Tray.LanAccess;
 using Xunit;
@@ -114,6 +115,22 @@ public sealed class ServerHostEdgeTests
 
         Assert.True(rig.Host.ServerIsRunning);
         Assert.False(someoneElse.HasExited);
+    }
+
+    [Fact(Timeout = TestTimeoutMs)]
+    public async Task The_process_of_a_failed_attempt_is_let_go_of_and_released()
+    {
+        using var rig = new StartRig();
+        await rig.StartReadyAsync();
+        var held = (Process)typeof(ServerHost).GetField("_process", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(rig.Host)!;
+        using var server = Process.GetProcessById(held.Id);
+
+        rig.Host.ForgetFailedProcess(held);
+        server.Kill();
+        await server.WaitForExitAsync();
+
+        Assert.Null(rig.Host.Running);
+        Assert.Throws<InvalidOperationException>(() => held.Id);
     }
 
     [Fact]

@@ -319,7 +319,7 @@ public sealed class HandbackOutcomes
         return (ofScope.Count > 0 ? ofScope : candidates)
             .OrderBy(row => row.SettledAt is null ? 0 : 1)
             .ThenByDescending(row => row.WrittenAt ?? DateTimeOffset.MinValue)
-            .First();
+            .ToList()[0];
     }
 
     private static Task<long> RecordActivityAsync(

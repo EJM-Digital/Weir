@@ -435,7 +435,6 @@ sealed partial class ServerHost
     {
         if (TakeProcess(process))
         {
-            // Stryker disable once Statement : releases the exited process's OS handle, which the finalizer releases anyway; no behaviour a test can observe.
             process.Dispose();
         }
     }

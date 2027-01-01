@@ -226,3 +226,15 @@ describe("a request the server fails without a reason of its own", () => {
     expect((failure as ApiHttpError).message).toBe(says);
   });
 });
+
+describe("checking the folders of proposed workflows", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says what each kind of workflow would run into", async () => {
+    const check = "POST /api/v1/processing/library-check";
+    const { movie } = recordedBody<{ movie: object }>(check);
+    stubWire({ [check]: { movie, tv: movie } });
+
+    expect(await checkProposedLibraries({})).toEqual({ movie, tv: movie });
+  });
+});
