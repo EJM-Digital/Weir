@@ -29,6 +29,14 @@ test("a skip in any other file fails on Linux, whatever its guard looks like", (
   assert.deepEqual(checkSkips(tests, "linux"), ['new.test.mjs: "it works" was skipped, and no other CI job runs it.']);
 });
 
+test("a test name may hold the characters that end a tag", () => {
+  const tests = readTests(report(ran("scripts/a.test.mjs", "1 > 0 and <br/> stays"), skipped("scripts/b.test.mjs", "a -> b")));
+  assert.deepEqual(tests, [
+    { name: "1 > 0 and <br/> stays", file: "a.test.mjs", skipped: false },
+    { name: "a -> b", file: "b.test.mjs", skipped: true },
+  ]);
+});
+
 test("a Windows file that reported nothing fails, so the list cannot name a file that is gone", () => {
   assert.deepEqual(checkSkips(readTests(report(...allRan.slice(1))), "windows"), ["scenarios-in-ci-tray.test.mjs reported no test at all."]);
 });

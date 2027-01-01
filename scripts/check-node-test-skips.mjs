@@ -20,7 +20,7 @@ export const windowsTestFiles = [
 
 /** Every test in a junit report node wrote: its name, its file's name and whether it was skipped. */
 export function readTests(junit) {
-  return [...junit.matchAll(/<testcase\b([^>]*?)(?:\/>|>([\s\S]*?)<\/testcase>)/g)].map(([, attributes, body = ""]) => ({
+  return [...junit.matchAll(/<testcase((?:\s+\w+="[^"]*")*)\s*(?:\/>|>([\s\S]*?)<\/testcase>)/g)].map(([, attributes, body = ""]) => ({
     name: /\bname="([^"]*)"/.exec(attributes)[1],
     file: /\bfile="([^"]*)"/.exec(attributes)[1].split(/[\\/]/).at(-1),
     skipped: body.includes("<skipped"),
