@@ -313,7 +313,10 @@ describe("AppShell", () => {
 
   it("shows the running version beside Weir's name, on every page", () => {
     for (const page of ["/", "/library"]) {
-      const { unmount } = renderShell(page);
+      const { unmount } = renderShell(
+        page,
+        <Route path="*" element={<div>Page</div>} />,
+      );
       const brand = screen.getByRole("link", { name: "Weir · RIG home" });
       expect(within(brand).getByText("v2.1.2")).toBeInTheDocument();
       unmount();
