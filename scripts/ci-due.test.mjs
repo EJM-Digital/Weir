@@ -1,7 +1,7 @@
 // node --test scripts/ci-due.test.mjs
 // Which jobs a change runs, and which a push to main may leave out because its pull request passed them on the same files.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
@@ -162,6 +162,18 @@ test("a pull request never asks for an earlier run, a run with no filters is a m
   assert.equal(step({ EVENT: "workflow_dispatch" }, never).outputs.run_deluno, "true");
   assert.equal(step({ EVENT: "schedule", IDLE: "true", FILTERS: "{}" }, never).outputs.run_contract_windows, "false");
   assert.throws(() => step({ EVENT: "release" }, never), /Unknown EVENT/);
+});
+
+test("run as a command it writes the outputs to stdout, for GITHUB_OUTPUT, and what it decided to stderr", () => {
+  const ran = spawnSync(process.execPath, [path.join(root, "scripts", "ci-due.mjs")], { encoding: "utf8", env: { ...process.env, EVENT: "pull_request", IDLE: "false", FILTERS: JSON.stringify(on("web")) } });
+  assert.equal(ran.status, 0, ran.stderr);
+  assert.match(ran.stdout, /^run_web=true$/m);
+  assert.ok(ran.stdout.trim().split("\n").every((line) => /^[a-z_0-9]+=/.test(line)), ran.stdout);
+  assert.match(ran.stderr, /^Due: web, /);
+});
+
+test("nothing due is said in words", () => {
+  assert.match(step({ EVENT: "pull_request", FILTERS: "null" }, () => assert.fail("asked GitHub")).said, /^Due: nothing\.$/);
 });
 
 // --- ci.yml ------------------------------------------------------------------------------------------------------------------
