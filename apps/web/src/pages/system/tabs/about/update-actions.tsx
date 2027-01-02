@@ -112,14 +112,16 @@ function UpdateNotice({
   if (state.state === "downloading") {
     return (
       <div className="mm-update-ready" data-status="doing" role="status">
-        <p className="mm-status-text text-sm font-semibold">
-          Downloading the update{versionSuffix(state)}
-        </p>
-        {automatic ? (
-          <p className="mt-0.5 text-xs text-mm-text3">
-            Once it is downloaded, Weir {INSTALLS_WHEN_IDLE}.
+        <div className="min-w-0">
+          <p className="mm-status-text text-sm font-semibold">
+            Downloading the update{versionSuffix(state)}
           </p>
-        ) : null}
+          {automatic ? (
+            <p className="mt-0.5 text-xs text-mm-text3">
+              After the download, Weir {INSTALLS_WHEN_IDLE}.
+            </p>
+          ) : null}
+        </div>
       </div>
     );
   }

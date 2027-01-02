@@ -390,7 +390,7 @@ describe("UpdateActions", () => {
       tray({ state: "downloading", pending_version: "1.1.0" });
       const { unmount } = render(<UpdateActions status={AVAILABLE} />);
       expect(screen.getByRole("status")).toHaveTextContent(
-        "Once it is downloaded, Weir installs it and restarts once it has been idle for 5 minutes.",
+        "After the download, Weir installs it and restarts once it has been idle for 5 minutes.",
       );
       unmount();
 
