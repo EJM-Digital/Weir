@@ -122,6 +122,17 @@ new figure and says why, for example when a mutated file is deleted or split:
 `scripts/check-mutation-floors.mjs` fails a pull request that lowers a floor without that entry, the same rule as the
 coverage floors.
 
+## The weekly loop
+
+The Sunday run gates nothing. After it:
+
+1. A target with new survivors gets one issue that lists them: file and line, the change, and why no test caught it.
+2. Tests that kill them go through a normal pull request, and the issue closes when it merges. Changing the code only to
+   dodge a mutant does not count, unless the mutant shows dead or wrong code.
+3. The same pull request raises the target's floor. The goal is 80% or more for every target, lowest first, and then to hold it.
+
+There is no standing log issue: each run's summary and report artifact are the record, and the floors file keeps the scores.
+
 ## Killing a survivor
 
 For each survivor, write the test that fails on the changed line and passes on the real one, and look at it fail against
