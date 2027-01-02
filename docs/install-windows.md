@@ -120,6 +120,10 @@ When it is on, Weir checks GitHub for new versions and tells you through the tra
 - **Download only**: downloads, then waits for you to choose **Restart to update**.
 - **Notify only**: tells you, nothing more.
 
+The tray looks when it starts and then once an hour, or as often as you choose. If you open Weir in a browser and it learns of
+a new version first, it asks the tray to fetch it straight away. In **Auto**, Weir installs it and restarts once it has been idle for
+5 minutes, and **System › About** says so while you wait.
+
 Updates are small, need no administrator rights, and keep your data. After one, Weir starts again quietly,
 without opening a browser window.
 

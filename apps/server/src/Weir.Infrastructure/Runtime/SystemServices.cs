@@ -50,6 +50,7 @@ public sealed class UpdateFiles
     private string? _lastStateText;
     private string? _lastNotAppliedReason;
     private WireObject? _lastSettings;
+    private string? _versionAskedFor;
 
     public UpdateFiles(WeirOptions options, TimeProvider? time = null)
         : this(options, time, Thread.Sleep)
@@ -325,6 +326,38 @@ public sealed class UpdateFiles
 
     /// <summary>Ask the tray to look for an update now.</summary>
     public void WriteCheckFlag() => WriteFlag(CheckFlagFileName);
+
+    /// <summary>
+    /// Asks the tray to look for an update now because Weir has just learned that <paramref name="version"/> is out, so it does not
+    /// wait for the tray's own next look. Only where the tray would take it by itself: checking is on, the mode is Auto or Download
+    /// only, and the tray is there with nothing under way. Each version is asked for once; after that the tray's own checks go on.
+    /// </summary>
+    public void AskTrayToTake(string version)
+    {
+        var settings = ReadSettings();
+        if (!settings["check_for_updates"].IsTruthy || WireConvert.Str(settings["mode"]) == "NotifyOnly" || !TrayIsRunning())
+        {
+            return;
+        }
+
+        var state = ReadState();
+        if (state["downloaded"].IsTruthy || WireConvert.Str(state["state"]) != UpdateStatus.StateIdle)
+        {
+            return;
+        }
+
+        lock (_lastGood)
+        {
+            if (_versionAskedFor == version)
+            {
+                return;
+            }
+
+            _versionAskedFor = version;
+        }
+
+        WriteCheckFlag();
+    }
 
     /// <summary>Ask the tray to download the available update now.</summary>
     public void WriteDownloadFlag() => WriteFlag(DownloadFlagFileName);
