@@ -88,6 +88,12 @@ pass-through for release candidates (#907) is gone: a `v1.0.0-rc.4` tag on a com
 `golden-path` job and publishes nothing. The proof is automated, so it costs minutes rather than a session: Weir's scenario
 suite, run on the golden VM on the exact commit.
 
+**One exception: 1.0.0** (the owner, 2 Jan 2027). It is released without a scenario-suite run. It was tested instead on the owner's own server
+(installed over rc.28, a real film followed from download to library) and with a fresh install and an update in a Windows VM, and CI's
+own jobs, the Windows ones included, are still required. The gate names that version in `OWNER_DECISIONS`
+(`scripts/verify-golden-path-for-release.mjs`), says in its log that the suite was not run, and refuses if a run was made and failed.
+Every other version needs its run.
+
 #### A pass carries over
 
 A pass on a commit X counts for a later tagged commit Y when nothing that ships changed between them (the owner,

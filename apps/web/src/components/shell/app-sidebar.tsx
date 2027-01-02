@@ -90,6 +90,7 @@ export function AppSidebar({
         <SidebarBrand
           productTitle={productTitle}
           machineName={readiness.data?.machine_name}
+          version={readiness.data?.version}
           onNavigate={onCloseDrawer}
         />
         <SidebarNav

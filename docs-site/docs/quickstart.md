@@ -18,14 +18,14 @@ Pick whichever fits where you run it.
 
 ### Docker (Synology, Unraid, TrueNAS, Raspberry Pi, Linux servers)
 
-Weir is at release-candidate stage, and a release candidate is published under its version tag only, so the example below name `1.0.0-rc.28`. The `latest` tag arrives with 1.0.0.
+The example below uses `latest`, the newest stable release. To choose when Weir changes, name a version instead, such as `1.0.0`.
 
 Make a folder, save this as `compose.yaml` inside it:
 
 ```yaml
 services:
   weir:
-    image: ghcr.io/ejm-digital/weir:1.0.0-rc.28
+    image: ghcr.io/ejm-digital/weir:latest
     container_name: weir
     hostname: my-server   # what Weir calls itself: "Weir on my-server"
     ports:

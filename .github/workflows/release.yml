@@ -79,7 +79,7 @@ jobs:
   # Does not wait either: for every tag, a release candidate too, Weir's scenario suite is run on this commit's own
   # build on the golden VM before the tag is made, and the run recorded the result as a commit status. A tag made
   # without a passing one fails at once, saying what to run. There is no pass-through and no waiver (#954;
-  # docs/release.md, "Proof before tagging"). The pass may be an earlier commit's when no file that ships changed since
+  # docs/release.md, "Proof before tagging", which also names the one exception, 1.0.0). The pass may be an earlier commit's when no file that ships changed since
   # (scripts/release/shipped-paths.mjs), which is why this checkout holds the full history. The job has no `if:` and
   # release-workflow-gates keeps it that way.
   golden-path:

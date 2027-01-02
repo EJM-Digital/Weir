@@ -108,6 +108,25 @@
   min-width: 0;
 }
 
+/* The version has what room the name leaves; a long one is cut short, and its title has it whole. */
+.mm-sidebar-brand__line {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mm-sidebar-brand__version {
+  overflow: hidden;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--mm-text2);
+}
+
 .mm-sidebar-brand__name {
   display: block;
   font-size: 16px;

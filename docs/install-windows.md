@@ -3,13 +3,12 @@
 This takes about five minutes. You need Windows 10 or 11 (64-bit) and a normal user account. You do not
 need administrator rights to install.
 
-Weir is in its release-candidate stage, so the installer is on the [Releases page](https://github.com/EJM-Digital/Weir/releases)
-marked **Pre-release**. It is not the "Latest" release, so use the list, not the Latest button.
+The installer is on the [Releases page](https://github.com/EJM-Digital/Weir/releases), under the release marked **Latest**.
 
 ## 1. Download the installer
 
 1. Open the [Releases page](https://github.com/EJM-Digital/Weir/releases).
-2. Pick the newest release at the top.
+2. Pick the release marked **Latest**.
 3. Under **Assets**, download **`Weir-win-Setup.exe`**.
 
 ## 2. Run it
