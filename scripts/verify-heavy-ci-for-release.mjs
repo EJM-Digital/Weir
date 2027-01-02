@@ -9,11 +9,15 @@
 //             one or an ancestor whose shipped files are the same (scripts/release/shipped-paths.mjs, the rule the
 //             golden-path gate uses).
 //
-// A pull_request run never counts: it tested a branch merged into its base, not this tree. The newest pass wins; a failed
+//   deluno    the scenarios with a real Deluno. ci.yml runs them on a pull request with release notes, when the code that talks to Deluno
+//             changes, and by hand. The proof is the same job's step "The Deluno scenarios ran and passed", carried the same way.
+//
+// A pull_request run never counts here: it tested a branch merged into its base. Where that merge was exactly the tree that landed on main,
+// main's own run says so and its steps stand for it (scripts/ci-due.mjs). The newest pass wins; a failed
 // or cancelled run is not a pass and does not withdraw an older one on identical code, because the code it judged is the
 // same. The checkout needs the full history (fetch-depth: 0).
 //
-// Usage (in release.yml):  node scripts/verify-heavy-ci-for-release.mjs <windows>
+// Usage (in release.yml):  node scripts/verify-heavy-ci-for-release.mjs <windows|deluno>
 //   env GH_TOKEN (actions: read), GITHUB_REPOSITORY, GITHUB_REF_NAME (the tag), GITHUB_SHA (else `git rev-parse HEAD`)
 // Options: --sha <sha>
 import { execFileSync } from "node:child_process";
@@ -33,6 +37,14 @@ export const PROOFS = {
     evidence: [{ job: REQUIRED_EVIDENCE[0].job, steps: [...REQUIRED_EVIDENCE[0].steps, "The Windows legs ran and passed"] }],
     sameCode: sameShippedFiles,
     advice: "Run the full CI on the tag (a manual run skips nothing), or wait for the nightly run when the tag is the newest commit on main:",
+  },
+  deluno: {
+    label: "the scenarios with a real Deluno",
+    workflow: "ci.yml",
+    events: ["push", "workflow_dispatch"],
+    evidence: [{ job: REQUIRED_EVIDENCE[0].job, steps: [...REQUIRED_EVIDENCE[0].steps, "The Deluno scenarios ran and passed"] }],
+    sameCode: sameShippedFiles,
+    advice: "Run the full CI on the tag (a manual run skips nothing):",
   },
 };
 

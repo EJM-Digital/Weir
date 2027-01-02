@@ -44,7 +44,7 @@ test("ci-passed, run as a command, prints each job's verdict and exits 0 when al
   assert.equal(passed.status, 0, passed.stderr);
   assert.match(passed.stdout, /repo-checks\s+always\s+success\n/);
   assert.match(passed.stdout, /server-linux\s+due\s+success\n/);
-  assert.match(passed.stdout, /Every job that was due passed, and every other job was skipped by path filtering\.\n$/);
+  assert.match(passed.stdout, /Every job that was due passed, and every other job was skipped by path filtering or had already passed on the same files\.\n$/);
 
   const failed = run(needsFor({ web: "failure" }));
   assert.equal(failed.status, 1);

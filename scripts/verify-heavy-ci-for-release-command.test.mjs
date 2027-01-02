@@ -106,7 +106,7 @@ test("the command takes --sha before the environment's commit before the checked
 test("the command asks for a proof by name", () => {
   const errors = [];
   assert.equal(main(["nothing"], {}, { error: (line) => errors.push(line) }), 2);
-  assert.deepEqual(errors, ["Usage: node scripts/verify-heavy-ci-for-release.mjs <windows> [--sha <sha>]"]);
+  assert.deepEqual(errors, ["Usage: node scripts/verify-heavy-ci-for-release.mjs <windows|deluno> [--sha <sha>]"]);
 });
 
 test("run as a command, a missing repository is an error annotation and exit 1", () => {

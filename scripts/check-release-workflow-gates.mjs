@@ -25,7 +25,10 @@ const PUBLISH_DOCKER = "publish-docker";
 const PUBLISHERS = [PUBLISH_WINDOWS, PUBLISH_DOCKER];
 
 // windows-proof reads the passing runs of the CI that a pull request skips (docs/ci-cost.md).
-const HEAVY_PROOFS = [{ job: "windows-proof", proof: "windows" }];
+const HEAVY_PROOFS = [
+  { job: "windows-proof", proof: "windows" },
+  { job: "deluno-proof", proof: "deluno" },
+];
 const SHARED_GATES = ["ci-passed", "golden-path", ...HEAVY_PROOFS.map((entry) => entry.job), "validate", "e2e"];
 const WINDOWS_NEEDS = [...SHARED_GATES, "windows-smoke"];
 const DOCKER_NEEDS = [...SHARED_GATES, "docker-candidate", "docker-arm64"];
@@ -433,6 +436,7 @@ export function checkReleaseGates({ release, ci, ciContract, ciPackaging }) {
     ["contract-windows", "run_contract_windows", ["platforms: '[\"windows\"]'"]],
     ["packaging", "run_packaging", ["docker: true", "windows: false"]],
     ["packaging-windows", "run_packaging_windows", ["docker: false", "windows: true"]],
+    ["deluno", "run_deluno", ["deluno: true"]],
   ]) {
     const body = requireJob(ci, job, CI);
     requireText(body, `if: needs.changes.outputs.${flag} == 'true'`, `${CI} ${job} job`);
@@ -458,6 +462,11 @@ export function checkReleaseGates({ release, ci, ciContract, ciPackaging }) {
     );
   }
 
+  // The steps the release reads stand for a pass here or in the pull request that tested the same files, and for nothing else.
+  for (const [step, output] of [["The Windows legs ran and passed", "windows_proof"], ["The Deluno scenarios ran and passed", "deluno_proof"]]) {
+    requireText(verdictJob, `- name: ${step}\n        if: \${{ needs.changes.outputs.${output} == 'true' }}\n`, `${CI} ci-passed job`);
+  }
+
   // Every job and step the release gate asks CI for must still exist under that name.
   function ciJobBody(displayName) {
     for (const id of ciJobIds) {
@@ -469,7 +478,7 @@ export function checkReleaseGates({ release, ci, ciContract, ciPackaging }) {
       `${CI} has no job named "${displayName}", which scripts/verify-ci-for-release.mjs requires. Update one to match the other.`,
     );
   }
-  for (const want of [...REQUIRED_EVIDENCE, ...PROOFS.windows.evidence]) {
+  for (const want of [...REQUIRED_EVIDENCE, ...Object.values(PROOFS).flatMap((proof) => proof.evidence)]) {
     const body = ciJobBody(want.job);
     for (const step of want.steps) {
       requireText(body, `- name: ${step}\n`, `${CI} job "${want.job}"`);
@@ -481,7 +490,7 @@ export const SUCCESS_MESSAGE =
   "Only publish-windows (the GitHub Release) and publish-docker (the image) can publish, each needs the shared " +
   "checks (every browser-test shard included) plus its own build's and neither waits for the other, the moving tags move last and never for a " +
   "release candidate, the Docker candidate's live E2E runs unpushed, every tag (a release candidate too) needs a " +
-  "passing golden-path status on the tagged commit with no way to skip it, so does a passing run of the Windows legs on that " +
+  "passing golden-path status on the tagged commit with no way to skip it, so do passing runs of the Windows legs and of the Deluno scenarios on that " +
   "commit or one with the same shipped files, and ci-passed judges every CI job and still carries the release's evidence.";
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

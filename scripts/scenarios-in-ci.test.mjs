@@ -92,8 +92,9 @@ test("every Linux shard with a ported scenario runs exactly its own scenarios", 
 test("a shard is its scenarios in catalogue order, and only shards with a ported scenario are in the workflow's matrix", () => {
   assert.deepEqual(scenariosOfShard(homes, "weir-only").filter((scenario) => scenario.state === "ported").map((scenario) => scenario.id), ["weir-only-film", "process-again", "pause-resume", "deleted-queued-file"]);
   const workflow = read(".github/workflows/ci-packaging.yml");
-  const listed = /scenarios-linux:[\s\S]*?shard: \[([^\]]*)\]/.exec(workflow)?.[1].split(",").map((name) => name.trim());
-  assert.deepEqual(listed, linuxShards(homes));
+  const [, withDeluno, others] = /scenarios-linux:[\s\S]*?shard: \$\{\{ fromJSON\(inputs\.deluno && '([^']*)' \|\| '([^']*)'\)/.exec(workflow).map((text, index) => (index === 0 ? text : JSON.parse(text)));
+  assert.deepEqual(withDeluno, ["with-deluno-waits", "with-deluno-rest"]);
+  assert.deepEqual([...others, "with-deluno"], linuxShards(homes));
 });
 
 // --- the film -----------------------------------------------------------------------------------------------------------

@@ -95,3 +95,11 @@ test("the gate passes and says which commit was reused", () => {
 test("an unknown proof is refused", () => {
   assert.throws(() => runGate({ name: "nope", repository: "o/r", sha: TAG }), /Unknown proof/);
 });
+
+test("the Deluno scenarios need their own step, on a push or manual run", () => {
+  const jobs = [{ name: "ci-passed", conclusion: "success", steps: [...windowsJobs[0].steps, { name: "The Deluno scenarios ran and passed", conclusion: "success" }] }];
+  assert.equal(find("deluno", { runs: { [TAG]: [run()] }, jobs }).ok, true);
+  assert.equal(find("deluno", { runs: { [TAG]: [run()] } }).ok, false);
+  assert.equal(find("deluno", { runs: { [TAG]: [run({ event: "pull_request" })] }, jobs }).ok, false);
+  assert.equal(find("deluno", { runs: { [OLD]: [run()] }, jobs, changes: { [OLD]: ["apps/server/src/Weir.Core/A.cs"] } }).ok, false);
+});

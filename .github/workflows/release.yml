@@ -22,10 +22,10 @@
 # Two jobs publish, one per thing published. Neither waits for the other, so a slow or failed Docker build never
 # holds back the Windows release that installed Weirs update from, and either can be re-run alone:
 #
-#   publish-windows   needs ci-passed, golden-path, windows-proof, validate, e2e and windows-smoke.
+#   publish-windows   needs ci-passed, golden-path, windows-proof, deluno-proof, validate, e2e and windows-smoke.
 #                     It alone has `contents: write` and publishes the GitHub Release: the Windows installer and
 #                     update files, the web build and the release notes, which name the Docker image.
-#   publish-docker    needs ci-passed, golden-path, windows-proof, validate, e2e, docker-candidate
+#   publish-docker    needs ci-passed, golden-path, windows-proof, deluno-proof, validate, e2e, docker-candidate
 #                     and docker-arm64. It alone holds registry credentials and `packages: write`. It pushes only
 #                     the version tag, smokes that image, and only then moves the moving tags (`major.minor` and
 #                     `latest`). A release candidate moves none.
@@ -116,6 +116,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-heavy-ci-for-release.mjs windows
+
+  deluno-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: The scenarios with a real Deluno passed on the tagged commit or one with the same shipped files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/verify-heavy-ci-for-release.mjs deluno
 
   windows-smoke:
     runs-on: windows-latest
@@ -631,7 +647,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # Without ci-passed a commit CI never passed could ship; without windows-smoke there is no installer to release.
-    needs: [ci-passed, golden-path, windows-proof, validate, e2e, windows-smoke]
+    needs: [ci-passed, golden-path, windows-proof, deluno-proof, validate, e2e, windows-smoke]
     permissions:
       contents: write
       # For actions/attest-build-provenance below (OIDC signing, then recording the attestation on the repo).
@@ -700,7 +716,7 @@ jobs:
     timeout-minutes: 25
     # Without ci-passed a commit CI never passed could ship; without docker-candidate and docker-arm64 an image
     # that was never built and audited unpushed could reach ghcr.
-    needs: [ci-passed, golden-path, windows-proof, validate, e2e, docker-candidate, docker-arm64]
+    needs: [ci-passed, golden-path, windows-proof, deluno-proof, validate, e2e, docker-candidate, docker-arm64]
     permissions:
       contents: read
       packages: write

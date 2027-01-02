@@ -15,7 +15,21 @@ its change cannot affect.
 | Mutation testing (`mutation.yml`) | never | never | weekly (Sunday 11:17 UTC) | yes, all or chosen targets | not needed: it gates nothing |
 | Contract suite, Windows legs (`contract-windows`) | only with a Windows path | when the server changed | yes | yes | must have passed |
 | Windows package smoke, update package and scenario shards (`packaging-windows`) | only with a Windows path | when the package or app changed | yes | yes | must have passed |
-| Contract suite, Linux legs, E2E shards, Docker smokes, Linux scenario shards, web, server on Linux | by their own path filters in `ci.yml` | as today | no | yes | `ci-passed` on the tagged commit |
+| Server tests on Windows (`server-windows`) | only with a Windows path, or when the coverage floors change | when the server changed | no | yes | `ci-passed` on the tagged commit |
+| Scenarios with a real Deluno (`deluno`), in two parts side by side | only when the code that talks to Deluno changes | the same | weekly (`record-deluno.yml`) | yes | must have passed |
+| Contract suite, Linux legs, E2E shards, Docker smokes, Linux scenario shards, web, server on Linux | by their own path filters in `ci.yml` | as their paths need (the E2E shards never) | no | yes | `ci-passed` on the tagged commit |
+
+`scripts/ci-due.mjs` holds these rules and `scripts/ci-due.test.mjs` tests them. Two more apply on top of the table:
+
+- **A release runs everything before it is merged.** A pull request that adds or changes a file in `docs/release-notes/` named `v*.md` runs
+  every job, the Windows and Deluno ones included (the emulated arm64 image aside, which the release builds itself).
+- **A merge does not repeat a round.** On a push to `main` the `changes` job finds the pull request that made the commit. When its last
+  commit has exactly the same files and already held everything `main` had, its passing CI run tested this very tree, so every job that
+  passed there is left out and only the ones it did not run are run. `ci-passed` prints which jobs were reused and the run that proved them,
+  and its two release steps count them. If the files differ, `main` had moved on, or GitHub cannot be asked, everything due runs.
+
+The server's coverage is the Linux and Windows tests' together, so a pull request that skips the Windows ones is not held to the server's
+floor; the push to `main` runs both and is.
 
 "Nightly" is the 16:17 UTC (03:17 Sydney) run of `ci.yml`; it runs only the two Windows jobs above, so it costs those and a few Linux
 minutes. It runs only when `main` has had a commit in the last 24 hours: the `changes` job checks the newest commit's time first and,
@@ -46,8 +60,8 @@ are Windows-only by their name or by what they call (`DllImport`, `Microsoft.Win
 filter does not match one. A new Windows-only file therefore cannot slip past the filter. When the check fails, add the file
 or its folder to the `windows` filter.
 
-Not changed by this policy: the server unit tests on Windows (`server-windows`) and the tray tests (`tray`) keep the path
-filters they had.
+The server unit tests on Windows (`server-windows`) follow the same filter on a pull request. The tray tests (`tray`) keep the path filter
+they had.
 
 ## The scheduled workflows
 
@@ -70,15 +84,18 @@ compose file does. The newest releases of Sonarr, Radarr and the download client
 
 ## How a release gets the proof
 
-`release.yml` has a `windows-proof` job next to `ci-passed` and `golden-path`, and both publish jobs need all three:
+`release.yml` has a `windows-proof` and a `deluno-proof` job next to `ci-passed` and `golden-path`, and both publish jobs need all four:
 
 - **`windows-proof`** looks for a push, nightly or manual run of `ci.yml` whose `ci-passed` job passed and whose step "The
-  Windows legs ran and passed" succeeded. That step runs only when both Windows jobs were due, so a run that skipped them
-  does not count. The run may be on the tagged commit or on an earlier one with the same shipped files
+  Windows legs ran and passed" succeeded. That step runs only when both Windows jobs were due, or passed in the pull request on exactly
+  the same files, so a run that skipped them otherwise does not count. The run may be on the tagged commit or on an earlier one with the same shipped files
   (`scripts/release/shipped-paths.mjs`, the rule the golden-path gate uses): a documentation commit after the last run needs
   no new one.
-`windows-proof` uses `scripts/verify-heavy-ci-for-release.mjs`, reads at most the 100 commits before the tag, never waits, and
-fails at once with the command to run, `gh workflow run ci.yml --ref vX.Y.Z`. A `pull_request` run never counts.
+- **`deluno-proof`** looks the same way for the step "The Deluno scenarios ran and passed", on a push or manual run.
+
+`windows-proof` and `deluno-proof` use `scripts/verify-heavy-ci-for-release.mjs`, which reads at most the 100 commits before the tag, never waits, and
+fails at once with the command to run, `gh workflow run ci.yml --ref vX.Y.Z`. A `pull_request` run never counts by itself;
+it counts only through the run on `main` that found it had tested the same files.
 
 Mutation testing is not part of the release. Mutation runs weekly (Sunday 11:17 UTC) and by hand. It gates nothing; each weekly run's findings are raised as issues and fixed during the week. A target below its floor fails that run's `check` job,
 which shows in Actions.
