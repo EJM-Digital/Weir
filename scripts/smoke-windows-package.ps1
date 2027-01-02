@@ -383,7 +383,9 @@ try {
   $portLine = [regex]::Escape("Using port $Port from --port")
   $logDeadline = (Get-Date).AddSeconds(10)
   do {
-    $trayLog = Get-Content -LiteralPath (Join-Path $trayHome "tray-host.log") -Raw -ErrorAction SilentlyContinue
+    # Joined, because a line written during the read makes Get-Content -Raw return the log in pieces, and -notmatch on
+    # a list answers with the pieces that lack the line, which reads as "missing" although another piece has it.
+    $trayLog = (Get-Content -LiteralPath (Join-Path $trayHome "tray-host.log") -Raw -ErrorAction SilentlyContinue) -join ""
     if ($trayLog -match $portLine) {
       break
     }
