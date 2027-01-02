@@ -44674,7 +44674,7 @@
     {
       "id": "web-system.backups-tab.backup-folder-path-and-keeps-the-latest-5-shown",
       "area": "web-system",
-      "behaviour": "Backup folder path and \"Keeps the latest 5\" shown",
+      "behaviour": "Backup folder path and \"Keeps the latest 5 you make and 5 scheduled\" shown",
       "kind": "screen action",
       "severity": "low",
       "touches": "none",
@@ -48504,7 +48504,7 @@
         {
           "type": "xunit",
           "file": "apps/tray/Weir.Tray.Tests/ServerHostTests.cs",
-          "name": "A_crash_after_a_port_change_is_counted_from_the_change_and_not_from_the_failures_before_it"
+          "name": "A_crash_after_a_start_that_needed_retries_is_counted_from_the_change_or_the_stable_run_and_not_from_the_failures_before_it"
         }
       ],
       "audit": {
@@ -56948,6 +56948,25 @@
         "id": "inventory",
         "verdict": "Covered"
       }
+    },
+    {
+      "id": "web-routes.components-shell-header-version.header-version",
+      "area": "web-routes",
+      "behaviour": "The main page shows Weir's version beside its title, and it opens About",
+      "kind": "screen action",
+      "severity": "medium",
+      "touches": "none",
+      "required": "inproc",
+      "proofs": [
+        {
+          "type": "vitest",
+          "file": "apps/web/src/components/shell/header-version.test.tsx",
+          "name": "is the one that is running, and leads to About"
+        }
+      ],
+      "covers": [
+        "action:apps/web/src/components/shell/header-version.tsx#header-version"
+      ]
     },
     {
       "id": "web-routes.components-shell-shell-header.shell-nav-toggle",

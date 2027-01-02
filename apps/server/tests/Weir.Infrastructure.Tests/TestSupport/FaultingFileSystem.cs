@@ -93,8 +93,14 @@ internal sealed class FaultingFileSystem : IFileSystem
 
     public IReadOnlyList<string> ListFiles(string path, EnumerationOptions options) => Run(FileCall.ListFiles, path, () => _real.ListFiles(path, options));
 
-    public IEnumerable<string> EnumerateFiles(string path, string pattern, EnumerationOptions options) =>
-        Run(FileCall.EnumerateFiles, path, () => _real.EnumerateFiles(path, pattern, options));
+    /// <summary>How the last <see cref="EnumerateFiles"/> was asked to list.</summary>
+    public EnumerationOptions? LastEnumeration { get; private set; }
+
+    public IEnumerable<string> EnumerateFiles(string path, string pattern, EnumerationOptions options)
+    {
+        LastEnumeration = options;
+        return Run(FileCall.EnumerateFiles, path, () => _real.EnumerateFiles(path, pattern, options));
+    }
 
     public IEnumerable<FileSystemInfo> EnumerateFileSystemInfos(string path) =>
         Run(FileCall.EnumerateFileSystemInfos, path, () => _real.EnumerateFileSystemInfos(path));

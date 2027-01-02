@@ -299,6 +299,19 @@ button.mm-pipe__card {
   height: var(--pipe-tile-h, 69px);
 }
 
+/* In a tablet's lanes the words need the poster's room: a film's name and what is happening to it matter more.
+   The poster stays measurable, since a finished one flies from there to Just finished. */
+@media (max-width: 920px) {
+  .mm-pipe__lanes .mm-pipe__card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mm-pipe__lanes .mm-pipe__tile {
+    position: absolute;
+    visibility: hidden;
+  }
+}
+
 .mm-pipe__text > * {
   flex: none;
 }

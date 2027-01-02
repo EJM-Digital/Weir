@@ -187,6 +187,20 @@ public sealed class StartWithWindowsTests : IDisposable
         Assert.True(Registration().IsAnswered);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Setup_run_again_over_an_installed_Weir_keeps_the_answer_and_does_not_ask(bool answer)
+    {
+        StartWithWindowsPrompt.AskOnFirstRun([], () => true, () => answer, Registration());
+        var asked = false;
+
+        StartWithWindowsPrompt.AskOnFirstRun([], () => true, () => { asked = true; return !answer; }, Registration());
+
+        Assert.False(asked);
+        Assert.Equal(answer, Registration().IsEnabled);
+    }
+
     [Fact]
     public void A_first_run_that_asks_nothing_records_nothing()
     {

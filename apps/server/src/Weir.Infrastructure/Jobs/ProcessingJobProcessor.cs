@@ -197,7 +197,7 @@ public sealed class ProcessingJobProcessor
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            var failure = WorkerFailures.JobFailure(Module, FailureMessages.FromDotNet(exception), willRetry, ToolFailureText.KnownReason(exception));
+            var failure = WorkerFailures.JobFailure(Module, FailureMessages.FromDotNet(exception), willRetry, (exception as WorkflowFoldersException)?.Message ?? ToolFailureText.KnownReason(exception));
             _logger.LogError(
                 exception,
                 "Job handler failed for job_id={JobId} kind={JobKind}: {Message}",

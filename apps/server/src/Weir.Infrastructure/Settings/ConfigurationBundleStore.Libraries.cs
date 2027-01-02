@@ -1,6 +1,7 @@
 using Weir.Core.Json;
 using Weir.Core.Media;
 using Weir.Core.Processing;
+using Weir.Infrastructure.LibraryMode;
 using Weir.Infrastructure.Sqlite;
 
 namespace Weir.Infrastructure.Settings;
@@ -9,11 +10,12 @@ namespace Weir.Infrastructure.Settings;
 public sealed partial class ConfigurationBundleStore
 {
     /// <summary>
-    /// Replaces <c>libraries</c> and <c>rule_sets</c> from the bundle's own rows. When the bundle carries its media
+    /// Replaces <c>libraries</c> and <c>rule_sets</c> with the bundle's own rows, keeping the row, and so the history, of every
+    /// workflow both have. When the bundle carries its media
     /// managers, a library found through one points at that connection's id on this install.
     /// </summary>
     /// <remarks>
-    /// Rows are inserted as they are, with no renaming (such as <c>media_scope</c> to <c>media_type</c>, #557):
+    /// Rows are written as they are, with no renaming (such as <c>media_scope</c> to <c>media_type</c>, #557):
     /// a version 4 bundle always carries both sections in the current shape, except that a workflow's three waits and
     /// its empty minimum size are first turned into the one wait and the minimum size a workflow holds
     /// (<see cref="ConfigurationBundleIntakeUpgrade"/>). Every library row is validated
@@ -21,7 +23,7 @@ public sealed partial class ConfigurationBundleStore
     /// <c>POST /processing/libraries</c> runs: a bad row refuses the whole restore rather than leaving the
     /// table partly replaced.
     /// </remarks>
-    private static async Task RestoreProcessingLibrariesAsync(
+    private async Task RestoreProcessingLibrariesAsync(
         UnitOfWork uow, WireObject bundle, string weirHome, IReadOnlyDictionary<long, long>? restoredConnectionIds)
     {
         if (!bundle.ContainsKey(LibrariesTable))
@@ -39,24 +41,54 @@ public sealed partial class ConfigurationBundleStore
         ValidateRestoredLibraries(libraryRows, weirHome);
         CarryPerformanceFreeSpaceToWorkflows(bundle, libraryRows);
 
-        await uow.ExecuteAsync("DELETE FROM libraries").ConfigureAwait(false);
-        await uow.ExecuteAsync("DELETE FROM rule_sets").ConfigureAwait(false);
-        var ruleColumns = await ColumnsAsync(uow, RuleSetsTable).ConfigureAwait(false);
-        var libraryColumns = await ColumnsAsync(uow, LibrariesTable).ConfigureAwait(false);
-        foreach (var row in Iterate(bundle.Get(RuleSetsTable) ?? new WireArray()))
+        var ruleRows = Iterate(bundle.Get(RuleSetsTable) ?? new WireArray())
+            .Select(row => row as WireObject ?? throw new WireTypeException($"Each row in the backup's {RuleSetsTable} section must be an object."))
+            .ToList();
+        if (restoredConnectionIds is not null)
         {
-            var data = row as WireObject ?? throw new WireTypeException($"Each row in the backup's {RuleSetsTable} section must be an object.");
-            await InsertAsync(uow, RuleSetsTable, ruleColumns, ToKwargs(ruleColumns, data)).ConfigureAwait(false);
-        }
-
-        foreach (var data in libraryRows)
-        {
-            if (restoredConnectionIds is not null)
+            foreach (var data in libraryRows)
             {
                 ConfigurationBundleConnections.RemapLibraryConnection(data, restoredConnectionIds);
             }
+        }
 
-            await InsertAsync(uow, LibrariesTable, libraryColumns, ToKwargs(libraryColumns, data)).ConfigureAwait(false);
+        var ruleColumns = await ColumnsAsync(uow, RuleSetsTable).ConfigureAwait(false);
+        var libraryColumns = await ColumnsAsync(uow, LibrariesTable).ConfigureAwait(false);
+        var (rules, absentRules) = await PairRowsAsync(uow, RuleSetsTable, ruleColumns, ruleRows, alsoSame: null).ConfigureAwait(false);
+        var (libraries, absentLibraries) = await PairRowsAsync(uow, LibrariesTable, libraryColumns, libraryRows, alsoSame: "media_type").ConfigureAwait(false);
+        await RefuseToRemoveBusyAsync(uow, absentLibraries).ConfigureAwait(false);
+
+        var librarySettings = new LibrarySettingsStore(_changes);
+        foreach (var id in absentLibraries)
+        {
+            await uow.ExecuteAsync("DELETE FROM libraries WHERE id = $id", ("$id", id)).ConfigureAwait(false);
+            await librarySettings.DeleteAllForLibraryAsync(uow, id).ConfigureAwait(false);
+        }
+
+        await FreeNamesAsync(uow, RuleSetsTable).ConfigureAwait(false);
+        await FreeNamesAsync(uow, LibrariesTable).ConfigureAwait(false);
+        var ruleIds = new Dictionary<long, long>();
+        // The rows already here first, so a new row never takes an id one of them has.
+        foreach (var row in rules.OrderBy(row => row.HereId is null))
+        {
+            var id = await WriteRowAsync(uow, RuleSetsTable, ruleColumns, row).ConfigureAwait(false);
+            if (row.ExportedId is { } exported)
+            {
+                ruleIds[exported] = id;
+            }
+        }
+
+        foreach (var row in libraries.OrderBy(row => row.HereId is null))
+        {
+            RemapRules(row.Values, "rule_set_id", ruleIds);
+            RemapRules(row.Values, "library_rule_set_id", ruleIds);
+            await WriteRowAsync(uow, LibrariesTable, libraryColumns, row).ConfigureAwait(false);
+        }
+
+        // Last: until now a workflow could still be using them.
+        foreach (var id in absentRules)
+        {
+            await uow.ExecuteAsync("DELETE FROM rule_sets WHERE id = $id", ("$id", id)).ConfigureAwait(false);
         }
     }
 

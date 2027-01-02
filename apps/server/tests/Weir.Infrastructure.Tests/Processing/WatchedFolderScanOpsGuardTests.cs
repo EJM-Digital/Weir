@@ -240,7 +240,7 @@ public sealed class WatchedFolderScanOpsGuardTests
         var (runtime, error) = WatchedFolderScanOps.ResolvePathRuntimeForLibrary(library, dir.Path);
 
         Assert.Null(runtime);
-        Assert.Equal("The Films workflow's watched folder must be an existing directory.", error);
+        Assert.Equal($"Weir cannot find the watched folder of the Films workflow ({dir.Join("missing")}). Check that it exists and that its drive is connected.", error);
     }
 
     [Fact]
@@ -256,7 +256,7 @@ public sealed class WatchedFolderScanOpsGuardTests
         Assert.Null(unset.Runtime);
         Assert.StartsWith("The Films workflow has no output folder set.", unset.Error, StringComparison.Ordinal);
         Assert.Null(missing.Runtime);
-        Assert.Equal("The Films workflow's output folder must be an existing directory.", missing.Error);
+        Assert.Equal($"Weir cannot find the output folder of the Films workflow ({dir.Join("missing")}). Check that it exists and that its drive is connected.", missing.Error);
     }
 
     [Fact]
@@ -277,7 +277,7 @@ public sealed class WatchedFolderScanOpsGuardTests
         var custom = WatchedFolderScanOps.ResolvePathRuntimeForLibrary(library, dir.Path);
         var standard = WatchedFolderScanOps.ResolvePathRuntimeForLibrary(library with { WorkFolder = string.Empty }, dir.Path);
 
-        Assert.Equal("The Films workflow's work/temp folder must be an existing directory when set to a custom path.", custom.Error);
+        Assert.Equal($"Weir cannot find the work folder of the Films workflow ({dir.Join("no-work-here")}). Check that it exists and that its drive is connected.", custom.Error);
         Assert.Null(standard.Error);
         Assert.False(Directory.Exists(standard.Runtime!.WorkFolderEffective));
     }

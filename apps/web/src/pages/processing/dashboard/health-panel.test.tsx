@@ -43,7 +43,12 @@ vi.mock("./check-now", () => ({
   ),
 }));
 
-const movies = { id: 2, name: "Movies" } as ProcessingLibrary;
+const movies = {
+  watched_folder: "D:/In",
+  output_folder: "D:/Out",
+  id: 2,
+  name: "Movies",
+} as ProcessingLibrary;
 
 function renderPanel(workflowId?: number | null, route = "/") {
   render(
@@ -171,6 +176,30 @@ describe("the Health panel", () => {
     const panel = renderPanel();
 
     expect(panel).toHaveTextContent("No workflow switched on.");
+  });
+
+  it("says the folders are missing when that is why no workflow is listed", () => {
+    const films = {
+      id: 1,
+      watched_folder: "",
+      output_folder: "",
+      manager_connection_ids: [] as number[],
+    } as ProcessingLibrary;
+    const ready = { ...films, id: 2, watched_folder: "D:/Films" };
+    const panel = (workflowId: number | null) => {
+      const view = render(
+        <MemoryRouter>
+          <HealthPanel workflows={[films, ready]} workflowId={workflowId} />
+        </MemoryRouter>,
+      );
+      const text = view.container.textContent;
+      view.unmount();
+      return text;
+    };
+
+    expect(panel(1)).toContain("No folders set up yet.");
+    expect(panel(null)).toContain("No folders set up yet.");
+    expect(panel(2)).toContain("No workflow switched on.");
   });
 
   it("shows each switched-on connection as a row: its name, what it is, when it last answered and how long that took", () => {

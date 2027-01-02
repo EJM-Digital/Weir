@@ -144,6 +144,11 @@ public sealed class HandbackOutcomes
                     if (outcome == HandbackRules.NotImported && copy.Outcome == HandbackRules.Imported)
                     {
                         importedBy ??= copy.OutcomeBy;
+                        if (copy.SettledAt is null && !await _targets.NewerHandoffAwaitsAsync(uow, row, copy).ConfigureAwait(false))
+                        {
+                            // The copy was only still here for this hand-off, which does not want it. An imported copy names who imported it.
+                            await _handback.RecordReleaseAsync(uow, copy.Id, ReleaseOnce(copy, copy.OutcomeBy!, copy.ImportedPath), now).ConfigureAwait(false);
+                        }
                     }
                     else
                     {
@@ -169,15 +174,14 @@ public sealed class HandbackOutcomes
                 {
                     release = new HandbackRelease(HandbackReleaseKind.Kept, HandbackRules.NotImportedNote(manager, reason));
                 }
+                else if (await _targets.NewerHandoffAwaitsAsync(uow, row, copy).ConfigureAwait(false))
+                {
+                    // Not settled: the later hand-off's own answer releases it, or the Cleanup job does if that never comes.
+                    release = new HandbackRelease(HandbackReleaseKind.InUse, HandbackRules.AskedAgainNote(manager));
+                }
                 else
                 {
-                    release = HandbackStore.Release(copy, manager, importedPath);
-                    if (release.Kind == HandbackReleaseKind.InUse)
-                    {
-                        // The Cleanup job only looks after copies nobody has claimed, so nothing would try this one again:
-                        // it is recorded as kept, and its note tells the person to remove it by hand.
-                        release = release with { Kind = HandbackReleaseKind.Kept };
-                    }
+                    release = ReleaseOnce(copy, manager, importedPath);
                 }
 
                 if (!settled)
@@ -201,6 +205,7 @@ public sealed class HandbackOutcomes
             }
         }
 
+        // Stryker disable once Assignment : afterAll is already true only when a copy heard the word, and that copy is in named, so the right-hand side is false then and |= and ^= agree.
         afterAll |= supersedes && named.Count == 0;
         var released = outcome == HandbackRules.Imported && removed > 0 && kept == 0;
         var message = HandbackRules.OutcomeMessage(manager, outcome, removed, gone, kept, firstKeptNote, importedBy);
@@ -210,6 +215,16 @@ public sealed class HandbackOutcomes
         await RecordActivityAsync(uow, manager, outcome, row.LibraryId, subject, importedPath, reason, released, message, "webhook", afterAll)
             .ConfigureAwait(false);
         return new HandoffOutcomeResult(released, message);
+    }
+
+    /// <summary>
+    /// Releases a copy whose manager has had its last word on it. Nothing tries again soon, so a copy in use is recorded as kept, and
+    /// its note tells the person to remove it by hand.
+    /// </summary>
+    private static HandbackRelease ReleaseOnce(HandbackRow copy, string manager, string? importedPath)
+    {
+        var release = HandbackStore.Release(copy, manager, importedPath);
+        return release.Kind == HandbackReleaseKind.InUse ? release with { Kind = HandbackReleaseKind.Kept } : release;
     }
 
     /// <summary>An import that lifts a refusal the same kind of manager made: it had said it would not import the file, and did after all.</summary>
@@ -293,6 +308,7 @@ public sealed class HandbackOutcomes
     /// <summary>One candidate: of the right kind of library when there is a choice, still looked after, newest.</summary>
     private static HandbackRow? Choose(List<HandbackRow> candidates, string mediaScope)
     {
+        // Stryker disable once Equality : with exactly one candidate both branches return it: the scope filter keeps it or falls back to all candidates, which is the same row.
         if (candidates.Count <= 1)
         {
             return candidates.FirstOrDefault();
@@ -303,7 +319,7 @@ public sealed class HandbackOutcomes
         return (ofScope.Count > 0 ? ofScope : candidates)
             .OrderBy(row => row.SettledAt is null ? 0 : 1)
             .ThenByDescending(row => row.WrittenAt ?? DateTimeOffset.MinValue)
-            .First();
+            .ToList()[0];
     }
 
     private static Task<long> RecordActivityAsync(

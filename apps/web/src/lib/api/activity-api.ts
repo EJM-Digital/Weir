@@ -26,13 +26,18 @@ export type ActivityRecentFilters = {
    * record.
    */
   current_only?: boolean;
+  /**
+   * Leaves out Weir's own routine checks, which come round all day whether or not anything happened. For a live list of
+   * the newest events, which they would otherwise fill.
+   */
+  without_housekeeping?: boolean;
   /** False leaves out the count of every matching entry, which a list that shows none does not need. */
   with_total?: boolean;
 };
 
 /** Whether a number can be asked for: one that is not a number (NaN, infinity) is left out of the address, as an unset one is. */
 function isWhole(value: number | undefined): value is number {
-  return value !== undefined && Number.isFinite(value);
+  return Number.isFinite(value);
 }
 
 /** The filters shared by the feed and the export, as query parameters. */
@@ -67,6 +72,9 @@ export function activityRecentPath(options?: ActivityRecentFilters): string {
   if (options?.current_only) {
     q.set("current_only", "true");
   }
+  if (options?.without_housekeeping) {
+    q.set("without_housekeeping", "true");
+  }
   if (options?.with_total === false) {
     q.set("with_total", "false");
   }
@@ -97,5 +105,6 @@ export function filenameFromDisposition(
   fallback: string,
 ): string {
   const match = header?.match(/filename="?([^";]+)"?/i);
-  return match?.[1]?.trim() || fallback;
+  const name = match?.[1];
+  return name ? name.trim() || fallback : fallback;
 }

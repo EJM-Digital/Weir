@@ -152,7 +152,7 @@ public static class HandbackRules
         [.. path.Trim().Split('/', '\\').Where(part => part.Length > 0 && part != ".")];
 
     /// <summary>A Windows-style path (a drive letter or a backslash) ignores case, as Windows does; any other does not.</summary>
-    private static StringComparison Comparison(string path, bool hostIsWindows)
+    internal static StringComparison Comparison(string path, bool hostIsWindows)
     {
         var text = path.Trim();
         var windows = text.Contains('\\', StringComparison.Ordinal) || (text.Length >= 2 && text[1] == ':' && char.IsLetter(text[0]));
@@ -191,6 +191,9 @@ public static class HandbackRules
 
     public static string InUseNote(string reason) =>
         $"Weir could not remove its copy ({reason}). It is still in the hand-back folder; remove it by hand if you want the space back.";
+
+    public static string AskedAgainNote(string manager) =>
+        $"{manager} asked for this file again before it imported it, so Weir keeps its copy until {manager} says what became of that request too.";
 
     public static string UnsignedNote(string manager) =>
         $"Weir kept its copy, because {manager}'s messages to Weir carry no webhook secret, so Weir cannot be sure this one came from {manager}. " +

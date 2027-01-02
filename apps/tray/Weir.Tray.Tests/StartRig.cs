@@ -23,11 +23,13 @@ internal sealed class StartRig : IDisposable
 
     private readonly TempDirectory _home = TempDirectory.AsWeirHome();
 
-    internal StartRig(StartPolicy? policy = null, Func<double>? random01 = null, bool portUnknown = false)
+    // serverBesideInstall: the server is in the folder above the install folder, where a server of an older layout is.
+    internal StartRig(StartPolicy? policy = null, Func<double>? random01 = null, bool portUnknown = false, bool serverBesideInstall = false)
     {
         Clock = new DelayWatchingTimeProvider();
-        var install = Path.Combine(_home.Path, "install");
-        Server = Path.Combine(install, "server");
+        var install = serverBesideInstall ? Path.Combine(_home.Path, "bundle", "install") : Path.Combine(_home.Path, "install");
+        Server = serverBesideInstall ? Path.Combine(_home.Path, "bundle") : Path.Combine(install, "server");
+        Directory.CreateDirectory(install);
         StandInServers.Install(Server);
         Host = new ServerHost(_home.Path, install, portUnknown ? 0 : FreePort(), ListenScope.ThisPcOnly, policy, Clock, random01 ?? (() => 0));
     }
@@ -263,7 +265,18 @@ internal sealed class StartRig : IDisposable
         try
         {
             using var process = Process.GetProcessById(pid);
-            process.Kill(entireProcessTree: true);
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (AggregateException refused) when (refused.InnerExceptions.All(inner => inner is System.ComponentModel.Win32Exception or InvalidOperationException))
+            {
+                // Windows answers "Access is denied" for one that is already closing. One that stays is a failed clean-up.
+                if (!process.WaitForExit(TimeSpan.FromSeconds(10)))
+                {
+                    throw;
+                }
+            }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {

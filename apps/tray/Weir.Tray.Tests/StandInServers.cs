@@ -73,6 +73,14 @@ internal sealed class StandInServers : IDisposable
                 }
                 process.WaitForExit(5_000);
             }
+            catch (AggregateException refused) when (refused.InnerExceptions.All(inner => inner is System.ComponentModel.Win32Exception or InvalidOperationException))
+            {
+                // Windows answers "Access is denied" for one that is already closing. One that stays is a failed clean-up.
+                if (!process.WaitForExit(TimeSpan.FromSeconds(10)))
+                {
+                    throw;
+                }
+            }
             catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
             {
                 // Already gone, which is what this clean-up wants.

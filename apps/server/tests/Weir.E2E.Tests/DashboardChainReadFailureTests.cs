@@ -18,13 +18,14 @@ public sealed class DashboardChainReadFailureTests(E2EServer server) : E2ETestBa
     [E2EFact]
     public async Task A_workflow_whose_folder_chain_read_fails_says_it_could_not_be_checked()
     {
+        await using var rig = await ProcessingRig.StartAsync();
         var page = await NewPageAsync(new ViewportSize { Width = 1600, Height = 1000 });
-        await Navigation.EnsureSignedInAsync(page, BaseUrl);
+        await Navigation.EnsureSignedInAsync(page, rig.BaseUrl);
         await page.RouteAsync(new Regex(@"/api/v1/processing/libraries/\d+/folder-chain$"), route => route.AbortAsync());
 
-        await page.GotoAsync(BaseUrl);
+        await page.GotoAsync(rig.BaseUrl);
 
         var rows = page.GetByTestId("live-health").GetByRole(AriaRole.Region, new() { Name = "Workflows", Exact = true }).GetByRole(AriaRole.Listitem);
-        await Expect(rows.Filter(new() { HasText = "TV" })).ToContainTextAsync("Couldn't check", new() { Timeout = PushMs });
+        await Expect(rows.Filter(new() { HasText = "Movies" })).ToContainTextAsync("Couldn't check", new() { Timeout = PushMs });
     }
 }

@@ -76,7 +76,9 @@ it("says what applies when a workflow has no folders to show", async () => {
 
   const libraryOnly = within(await screen.findByTestId("processing-library-1"));
   expect(libraryOnly.getByText("Not watching a folder")).toBeInTheDocument();
-  expect(libraryOnly.getByText("Cleans in place")).toBeInTheDocument();
+  expect(libraryOnly.getByText("Not set up")).toBeInTheDocument();
+  for (const name of ["On", "Off"])
+    expect(libraryOnly.getByRole("radio", { name })).toBeDisabled();
   const halfSetUp = within(screen.getByTestId("processing-library-2"));
   expect(halfSetUp.getByText("/srv/movies/in")).toBeInTheDocument();
   expect(halfSetUp.getByText("Needs an output folder")).toBeInTheDocument();

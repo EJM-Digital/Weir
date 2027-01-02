@@ -92,6 +92,7 @@ docker run -d \
   -v "$(pwd)/weir-data:/data/weir" \
   -v /srv/media:/media \
   --restart unless-stopped \
+  --stop-timeout 40 \
   ghcr.io/ejm-digital/weir:1.0.0-rc.28
 ```
 
@@ -245,7 +246,7 @@ tar -czf weir-backup-$(date +%F).tgz weir-data
 docker compose start weir
 ```
 
-Keep the copy somewhere other than the same disk, together with `WEIR_CREDENTIALS_SECRET` if you set one. Databases only move forward, so to go back to an older version you must also restore a backup taken before the update. To uninstall, run `docker compose down` and delete the image. Your folders stay where they are until you remove them.
+Keep the copy somewhere other than the same disk, together with `WEIR_CREDENTIALS_SECRET` if you set one. To undo an update, follow [Go back to an earlier version](docs/install-docker.md#go-back-to-an-earlier-version). To uninstall, run `docker compose down` and delete the image. Your folders stay where they are until you remove them.
 
 ## Getting help
 

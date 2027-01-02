@@ -22,14 +22,16 @@
   </ItemGroup>
   <!--
     Publishing for a runtime (-r win-x64 | linux-x64 | linux-arm64, or a profile in
-    Properties/PublishProfiles) produces one self-contained executable. It is not compressed: a compressed
+    Properties/PublishProfiles) produces one self-contained executable and its native libraries. It is not compressed: a compressed
     bundle is unpacked into memory at every start (70 MB private at idle against 30 MB), and the release
     downloads are compressed anyway, so their size does not change (#711).
+    The native libraries (SQLite's, mainly) stay beside the executable. Bundled, they are unpacked into the
+    user's temp folder and run from there, where anything that clears it can delete them (#1453).
   -->
   <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
-    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <IncludeNativeLibrariesForSelfExtract>false</IncludeNativeLibrariesForSelfExtract>
     <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
   </PropertyGroup>
   <ItemGroup>

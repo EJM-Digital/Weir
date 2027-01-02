@@ -53,7 +53,7 @@ public sealed class ServerHostPortInUseTests
         var port = rig.Host.Port.ToString(CultureInfo.InvariantCulture);
         Assert.Equal(ServerPhase.Stopped, rig.Host.Phase);
         Assert.Equal(rig.Host.Port, rig.Host.GaveUpPortInUse);
-        Assert.Equal($"Port {port} is in use", rig.Host.GaveUpError?.Headline);
+        Assert.Equal(new StartupError($"Port {port} is in use", string.Empty), rig.Host.GaveUpError);
         Assert.Contains($"Close the program that is using port {port}", rig.TrayLog, StringComparison.Ordinal);
         Assert.Contains("then use Restart Weir", rig.TrayLog, StringComparison.Ordinal);
         Assert.DoesNotContain("Restart Weir tries again", rig.TrayLog, StringComparison.Ordinal);
@@ -65,12 +65,14 @@ public sealed class ServerHostPortInUseTests
         using var rig = new StartRig();
         StartRig.Steer("WEIR_STANDIN_EXIT_CODE", ServerExitCodes.PortInUse.ToString(CultureInfo.InvariantCulture));
         StartRig.Steer("WEIR_STANDIN_SUCCEED_AT_ATTEMPT", "3");
+        var gaveUpWhileRetrying = new List<int>();
 
         var start = rig.Host.StartAsync(CancellationToken.None);
         await rig.DriveAsync(start, async delay =>
         {
             if (delay != ServerHealth.RetryDelay)
             {
+                gaveUpWhileRetrying.Add(rig.Host.GaveUpPortInUse);
                 return;
             }
 
@@ -84,6 +86,8 @@ public sealed class ServerHostPortInUseTests
 
         Assert.Equal(ServerPhase.Running, rig.Host.Phase);
         Assert.Equal(0, rig.Host.GaveUpPortInUse);
+        Assert.NotEmpty(gaveUpWhileRetrying);
+        Assert.All(gaveUpWhileRetrying, port => Assert.Equal(0, port));
         Assert.Contains("Weir started on attempt 3, after 2 failed attempts", rig.TrayLog, StringComparison.Ordinal);
         Assert.Contains(PortWords(rig), rig.TrayLog, StringComparison.Ordinal);
     }
@@ -97,7 +101,7 @@ public sealed class ServerHostPortInUseTests
         await GiveUpAsync(rig, rig.Host.StartAsync(CancellationToken.None));
 
         Assert.Equal(0, rig.Host.GaveUpPortInUse);
-        Assert.Equal("Didn't start after 5 tries", rig.Host.GaveUpError?.Headline);
+        Assert.Equal(new StartupError("Didn't start after 5 tries", string.Empty), rig.Host.GaveUpError);
         Assert.DoesNotContain("in use by another program", rig.TrayLog, StringComparison.Ordinal);
     }
 

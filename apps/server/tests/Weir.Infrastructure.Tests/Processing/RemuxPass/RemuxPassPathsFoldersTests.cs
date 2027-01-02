@@ -102,7 +102,7 @@ public sealed class RemuxPassPathsFoldersTests : IDisposable
     {
         var problem = Runtime(Library(watched: Path.Join(_home.Path, "missing"))).Problem;
 
-        Assert.Equal("The Movies workflow's watched folder must be an existing directory.", problem);
+        Assert.Equal($"Weir cannot find the watched folder of the Movies workflow ({Path.Join(_home.Path, "missing")}). Check that it exists and that its drive is connected.", problem);
     }
 
     [Fact]
@@ -112,7 +112,7 @@ public sealed class RemuxPassPathsFoldersTests : IDisposable
         var missing = Runtime(Library(output: Path.Join(_home.Path, "missing"))).Problem;
 
         Assert.StartsWith("The Movies workflow has no output folder set.", unset, StringComparison.Ordinal);
-        Assert.Equal("The Movies workflow's output folder must be an existing directory.", missing);
+        Assert.Equal($"Weir cannot find the output folder of the Movies workflow ({Path.Join(_home.Path, "missing")}). Check that it exists and that its drive is connected.", missing);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class RemuxPassPathsFoldersTests : IDisposable
     {
         var custom = Runtime(Library(work: Path.Join(_home.Path, "missing-work"))).Problem;
 
-        Assert.Equal("The Movies workflow's work/temp folder must be an existing directory when set to a custom path.", custom);
+        Assert.Equal($"Weir cannot find the work folder of the Movies workflow ({Path.Join(_home.Path, "missing-work")}). Check that it exists and that its drive is connected.", custom);
     }
 
     [Fact]

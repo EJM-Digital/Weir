@@ -111,9 +111,11 @@ public sealed partial class DashboardSystemViewTests(E2EServer server) : E2ETest
     public async Task The_Health_cards_Check_now_reads_every_folder_chain_again_and_tests_every_connection()
     {
         await using var rig = await ProcessingRig.StartAsync();
+        await rig.SetUpTvAsync();
         var page = await OpenSystemAsync(rig);
         var health = Card(page, "Health");
         await Expect(health.GetByRole(AriaRole.Button, new() { Name = "Details: Movies", Exact = true })).ToBeVisibleAsync(new() { Timeout = PushMs });
+        await Expect(health.GetByRole(AriaRole.Button, new() { Name = "Details: TV", Exact = true })).ToBeVisibleAsync(new() { Timeout = PushMs });
         var sent = new List<string>();
         page.Request += (_, request) =>
         {

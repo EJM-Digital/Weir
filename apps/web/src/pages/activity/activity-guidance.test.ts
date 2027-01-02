@@ -72,6 +72,19 @@ describe("what a person can do about a skipped file", () => {
     expect(guidance.next).not.toMatch(/pass through/i);
   });
 
+  it("is nothing for a sample clip, whether it was left or deleted", () => {
+    const left = fileGuidance(skipped("Skipped.", "sample_clip"), false);
+    const removed = fileGuidance(
+      skipped("Skipped.", "sample_clip_removed"),
+      false,
+    );
+
+    expect(left.title).toMatch(/sample clip, so Weir left it alone/i);
+    expect(left.next).toMatch(/nothing to do/i);
+    expect(removed.next).toMatch(/only the clip was removed/i);
+    expect(removed.next).toMatch(/nothing to do/i);
+  });
+
   it("is to change the rule, or pass the file through, for any other rule's skip", () => {
     const guidance = fileGuidance(
       skipped(

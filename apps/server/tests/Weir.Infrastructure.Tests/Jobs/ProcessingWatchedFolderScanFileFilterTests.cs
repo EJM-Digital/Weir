@@ -1,3 +1,5 @@
+using Weir.Core.Processing;
+
 namespace Weir.Infrastructure.Tests.Jobs;
 
 /// <summary>
@@ -19,6 +21,33 @@ public sealed class ProcessingWatchedFolderScanFileFilterTests
 
         Assert.Equal(["Listed Too.TS", "Listed.mkv"], await world.QueuedPathsAsync());
         Assert.Null(await world.RowAsync(workflow, "Unlisted.mp4"));
+    }
+
+    [Fact]
+    public async Task A_sample_clip_is_skipped_and_stays_skipped_once_its_film_has_gone()
+    {
+        using var world = await ScanWorkflowWorld.StartAsync();
+        var workflow = await world.WorkflowAsync();
+        var film = world.Write("Film (2020)/Film.mkv", 400);
+        world.Write("Film (2020)/Film-sample.mkv", 100);
+
+        await world.ScanAsync(workflow);
+
+        Assert.Equal(["Film (2020)/Film.mkv"], await world.QueuedPathsAsync());
+        var clip = (await world.RowAsync(workflow, "Film (2020)/Film-sample.mkv"))!;
+        Assert.Equal((ProcessingFileStatuses.Skipped, SkipKinds.SampleClip, SampleClips.Reason), (clip.Status, clip.SkipKind, clip.StatusReason));
+
+        File.Delete(film);
+        await world.ScanAsync(workflow);
+
+        Assert.Equal(["Film (2020)/Film.mkv"], await world.QueuedPathsAsync());
+        Assert.Equal(ProcessingFileStatuses.Skipped, (await world.RowAsync(workflow, "Film (2020)/Film-sample.mkv"))!.Status);
+
+        // Another file under the same name, of another size, is looked at afresh.
+        world.Write("Film (2020)/Film-sample.mkv", 900);
+        await world.ScanAsync(workflow);
+
+        Assert.Contains("Film (2020)/Film-sample.mkv", await world.QueuedPathsAsync());
     }
 
     [Fact]

@@ -82,6 +82,17 @@ public sealed class WorkTempStaleSweepHandlerTests : IDisposable
     }
 
     [Fact]
+    public async Task A_timed_look_that_finds_nothing_is_not_recorded_and_one_a_person_asked_for_is()
+    {
+        await RunAsync("movie");
+        Assert.Equal(0, await _store.Scalar("SELECT count(*) FROM activity_events"));
+
+        await _handler.HandleAsync(
+            new JobWorkContext(2, PeriodicJobKinds.WorkTempStaleSweep, """{"media_scope": "movie", "trigger": "manual"}""", "test"), CancellationToken.None);
+        Assert.Equal(1, await _store.Scalar("SELECT count(*) FROM activity_events WHERE title = 'Work files checked (Movies): nothing left behind'"));
+    }
+
+    [Fact]
     public async Task Sweeps_only_its_own_scope()
     {
         var movie = File(_movieWork, "Paper.Lanterns.2023.processing.ab12cd34.mkv", TimeSpan.FromDays(2));

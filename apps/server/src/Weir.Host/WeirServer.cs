@@ -254,11 +254,12 @@ public static class WeirServer
             saving: _ => progress.Enter(StartupPhase.SavingCopy, expectWithin: patience),
             working: progress.Beat);
         SchemaStartupOutcome outcome;
+        PreUpdateBackupFile? copy = null;
         logger.LogInformation("Opening the database path={Path}", options.DbPath);
         try
         {
             outcome = new SchemaMigrator(database).EnsureAtHead(
-                (connection, revision) => backup.Save(connection, revision),
+                (connection, revision) => copy = backup.Save(connection, revision),
                 (step, steps) => progress.Enter(StartupPhase.Migrating, step, steps, patience),
                 progress.Beat);
         }
@@ -272,6 +273,15 @@ public static class WeirServer
             logger.LogCritical("{Message}", exception.Message);
             StartupNotes.WriteError(options.WeirHome, PreUpdateBackupException.Headline, exception.Message);
             throw;
+        }
+#pragma warning disable CA1031 // Whatever stops the update once it has begun, the person is told what it means for their data.
+        catch (Exception exception) when (copy is not null && !DatabaseUpgradeException.MayPass(exception))
+#pragma warning restore CA1031
+        {
+            var failure = DatabaseUpgradeException.For(WeirVersion.Resolve(options.VersionOverride), copy, exception);
+            logger.LogCritical(exception, "{Message}", failure.Message);
+            StartupNotes.WriteError(options.WeirHome, DatabaseUpgradeException.Headline, failure.Message);
+            throw failure;
         }
 
         if (outcome == SchemaStartupOutcome.Created)

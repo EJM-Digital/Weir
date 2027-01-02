@@ -62,9 +62,9 @@ internal static class GoneLooks
     /// <summary>
     /// Cancels every look still waiting at this file except <paramref name="kept"/>, the pass that has taken the file over, inside the
     /// caller's write transaction. The send a look was booked for is closed by that takeover, so the look would only come round later to
-    /// a file already dealt with. Returns what it cancelled, so the caller can announce the change.
+    /// a file already dealt with.
     /// </summary>
-    public static IReadOnlyList<ProcessingJob> RetireOthers(
+    public static void RetireOthers(
         SqliteConnection connection, SqliteTransaction transaction, ProcessingJob kept, long libraryId, string relativePath)
     {
         ArgumentNullException.ThrowIfNull(kept);
@@ -83,8 +83,6 @@ internal static class GoneLooks
                 ("@error", JobQueueRules.ReplacedByResendError),
                 ("@id", look.Id));
         }
-
-        return looks;
     }
 
     /// <summary>The path of every file in the library with a pass-through pending or leased: waiting for its look, started or running.</summary>

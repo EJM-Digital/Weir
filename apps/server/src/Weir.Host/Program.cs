@@ -28,7 +28,7 @@ try
         }
     });
 }
-catch (Exception exception) when (exception is WeirConfigurationException or DatabaseSchemaMismatchException or PreUpdateBackupException)
+catch (Exception exception) when (exception is WeirConfigurationException or DatabaseSchemaMismatchException or PreUpdateBackupException or DatabaseUpgradeException)
 {
     // Operator-facing refusals: print the message, not a stack trace.
     return StartRefusal.Report(exception, WeirServer.CurrentRuntime(), NonBlockingConsole.ForStandardError());

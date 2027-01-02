@@ -3,7 +3,7 @@ import { ChooseTracksPanel } from "../../components/processing/choose-tracks-pan
 import { ConfirmDialog } from "../../components/ui/confirm-dialog";
 import { errorMessage } from "../../lib/api/error-message";
 import {
-  wasRemovedBelowMinimumSize,
+  wasRemovedByRule,
   type ProcessingFile,
   type ProcessingFileStatus,
   type ProcessingFileTracks,
@@ -138,8 +138,7 @@ export function ActivityFileActions({
   const status = file.status;
   // A file Weir has found gone, or one the workflow removed for being under its minimum size, has nothing left to choose tracks
   // for, check again, process or pass through: only forgetting it is left.
-  const hasFile =
-    file.source_gone !== true && !wasRemovedBelowMinimumSize(file);
+  const hasFile = file.source_gone !== true && !wasRemovedByRule(file);
   const queueAgain = () =>
     void run(
       async () => (await requeue.mutateAsync(file.id)).detail,

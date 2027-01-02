@@ -75,6 +75,10 @@
 
 /* A link inside a value or a sentence: the text's own size, in the accent. */
 .mm-sys-link {
+  /* 24px tall to press, without making the line it stands in any taller. */
+  display: inline-block;
+  margin-block: -6px;
+  line-height: 24px;
   color: var(--mm-accent);
   text-decoration: none;
 }
@@ -205,6 +209,10 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 18px;
+}
+
+.mm-about-credits > a {
+  padding-block: 5px;
 }
 
 .mm-about-credits p {

@@ -506,13 +506,13 @@ public sealed class RemuxPassPathsTests : IDisposable
         var output = Directory.CreateDirectory(_root.Join("output")).FullName;
 
         Assert.Contains("has no watched folder set", RemuxPassPaths.RuntimeForLibrary(Library(string.Empty, output), _root.Path, WorkflowManagerLinks.None).Problem, StringComparison.Ordinal);
-        Assert.Equal("The Movies workflow's watched folder must be an existing directory.", RemuxPassPaths.RuntimeForLibrary(Library(_root.Join("gone"), output), _root.Path, WorkflowManagerLinks.None).Problem);
+        Assert.Equal($"Weir cannot find the watched folder of the Movies workflow ({_root.Join("gone")}). Check that it exists and that its drive is connected.", RemuxPassPaths.RuntimeForLibrary(Library(_root.Join("gone"), output), _root.Path, WorkflowManagerLinks.None).Problem);
         Assert.Contains("has no output folder set", RemuxPassPaths.RuntimeForLibrary(Library(watched, string.Empty), _root.Path, WorkflowManagerLinks.None).Problem, StringComparison.Ordinal);
         Assert.Equal(
             "The watched folder and output folder must be separate (no overlap or containment).",
             RemuxPassPaths.RuntimeForLibrary(Library(watched, watched), _root.Path, WorkflowManagerLinks.None).Problem);
         Assert.Equal(
-            "The Movies workflow's work/temp folder must be an existing directory when set to a custom path.",
+            $"Weir cannot find the work folder of the Movies workflow ({_root.Join("work-gone")}). Check that it exists and that its drive is connected.",
             RemuxPassPaths.RuntimeForLibrary(Library(watched, output, _root.Join("work-gone")), _root.Path, WorkflowManagerLinks.None).Problem);
 
         var (runtime, problem) = RemuxPassPaths.RuntimeForLibrary(Library(watched, output), _root.Path, WorkflowManagerLinks.None, Weir.Infrastructure.IO.PhysicalFileSystem.Instance);

@@ -72,6 +72,48 @@ public sealed class ReleaseFolderRemovalTests : IDisposable
     }
 
     [Fact]
+    public void A_sample_clip_never_takes_its_release_folder_with_it()
+    {
+        // The film is still packed: the sample is the only video there, and everything else in the folder is the film.
+        var sample = Write(Path.Join("Film.2024", "sample-film.2024.mkv"));
+        var archive = Write(Path.Join("Film.2024", "film.2024.rar"));
+
+        var removal = ReleaseFolderRemoval.Remove(Root, sample, null);
+
+        Assert.Equal(ReleaseRemovalKind.FileOnly, removal.Kind);
+        Assert.Equal(ReleaseFolderRemoval.SampleReason, removal.Reason);
+        Assert.False(File.Exists(sample));
+        Assert.True(File.Exists(archive));
+    }
+
+    [Fact]
+    public void A_film_with_sample_in_its_name_is_no_sample_from_the_size_limit_up()
+    {
+        var folder = Directory.CreateDirectory(Path.Join(Root, "The.Sample.2019")).FullName;
+        var film = Path.Join(folder, "The.Sample.2019.mkv");
+        using (var stream = File.Create(film))
+        {
+            stream.SetLength(ReleaseFolderRemoval.SampleMaxBytes);
+        }
+
+        var removal = ReleaseFolderRemoval.Remove(Root, film, null);
+
+        Assert.NotEqual(ReleaseFolderRemoval.SampleReason, removal.Reason);
+        Assert.False(Directory.Exists(folder));
+    }
+
+    [Fact]
+    public void A_folder_that_cannot_be_read_in_full_is_never_listed_as_if_it_had_been()
+    {
+        var film = Write(Path.Join("Film", "Film.mkv"));
+        var files = new FaultingFileSystem();
+
+        Assert.False(ReleaseFolderRemoval.HoldsOtherVideos(Path.GetDirectoryName(film)!, film, new HashSet<string> { ".mkv" }, files));
+
+        Assert.False(files.LastEnumeration!.IgnoreInaccessible);
+    }
+
+    [Fact]
     public void A_full_size_film_with_sample_in_its_name_still_counts()
     {
         var film = Write(Path.Join("Pack", "One.mkv"));
@@ -180,6 +222,15 @@ public sealed class ReleaseFolderRemovalTests : IDisposable
 
         Assert.False(ReleaseFolderRemoval.HoldsOtherVideos(Path.GetDirectoryName(film)!, film, extensions));
         Assert.Equal(!OperatingSystem.IsWindows(), ReleaseFolderRemoval.HoldsOtherVideos(Path.GetDirectoryName(film)!, differentCase, extensions));
+    }
+
+    [Fact]
+    public void Names_are_compared_exactly_where_case_matters_and_ignoring_case_where_it_does_not()
+    {
+        Assert.Equal(StringComparison.Ordinal, ReleaseFolderRemoval.NameComparison(caseSensitiveNames: true));
+        Assert.Equal(StringComparison.OrdinalIgnoreCase, ReleaseFolderRemoval.NameComparison(caseSensitiveNames: false));
+        Assert.False(string.Equals("Film.mkv", "FILM.MKV", ReleaseFolderRemoval.NameComparison(true)));
+        Assert.True(string.Equals("Film.mkv", "FILM.MKV", ReleaseFolderRemoval.NameComparison(false)));
     }
 
     [Fact]

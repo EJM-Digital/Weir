@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
@@ -56,8 +57,13 @@ public sealed class PreUpdateBackupException : Exception
 /// <para>
 /// It is taken by the running server when the tray is about to apply an update (<see cref="TrayUpdateBackupWatcher"/>), and again by
 /// the server that starts on an older database, which is the net under every other way an update arrives and sees the data as the
-/// update leaves it: the first copy stays beside it as an extra. Older copies are pruned to <see cref="MaxKept"/> - 1 before a new one is written, so there are never
+/// update leaves it: when the data has changed since, the first copy stays beside it as an extra, and when it has not, the first copy is
+/// the answer and no second one is kept. Older copies are pruned to <see cref="MaxKept"/> - 1 before a new one is written, so there are never
 /// more than <see cref="MaxKept"/> on disk, and only files this class names are ever touched.
+/// </para>
+/// <para>
+/// An update that keeps failing takes a copy at every try. Those must not push out the copies of earlier versions, which are the way
+/// back from it, so pruning keeps the newest copy of each database revision first and fills what is left with the newest of the rest.
 /// </para>
 /// <para>
 /// The copy holds sessions and saved connection secrets, so the folder and its files are owner-only: mode 700 and 600 where the
@@ -214,6 +220,13 @@ public sealed class PreUpdateBackup
         _files.DeleteFile(unfinished);
         CopyDatabase(connection, unfinished);
         VerifyDatabase(unfinished, fromRevision, _working);
+        if (SameAsBefore(folder, revision, unfinished) is { } earlier)
+        {
+            Remove(written);
+            _logger.LogInformation("Nothing has changed since Weir last saved a copy of its data, so that copy is kept path={Path}", earlier.DatabasePath);
+            return earlier;
+        }
+
         _files.MoveFile(unfinished, database, overwrite: false);
         written.Remove(unfinished);
         written.Add(database);
@@ -239,6 +252,48 @@ public sealed class PreUpdateBackup
         return new PreUpdateBackupFile(database, takenAt, _version, _fromVersion);
     }
 
+    /// <summary>
+    /// The newest copy for this same update, when it already holds exactly this data and these settings files: the last try stopped
+    /// before it changed anything. Null when there is none, or when anything about it differs or cannot be read.
+    /// </summary>
+    private PreUpdateBackupFile? SameAsBefore(string folder, string revision, string database)
+    {
+        try
+        {
+            var earlier = Parts(_files, folder)
+                .Where(file => file.Part.Kind == DatabaseKind && file.Part.Revision == revision && file.Part.Version == _version)
+                .OrderByDescending(file => file.Part.TakenAt)
+                .FirstOrDefault();
+            return earlier.Part is { } part
+                   && SameFile(database, earlier.Path)
+                   && SettingsFiles.Concat(SecretFiles).All(name => SameFile(Path.Join(_home, name), Path.Join(folder, $"{part.Stem}.{name}")))
+                ? Describe(_files, folder, part, earlier.Path)
+                : null;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether two files hold the same bytes, or neither is there.</summary>
+    private bool SameFile(string one, string other)
+    {
+        var exists = _files.FileExists(one);
+        if (exists != _files.FileExists(other) || !exists)
+        {
+            return !exists && !_files.FileExists(other);
+        }
+
+        return _files.GetLength(one) == _files.GetLength(other) && Hash(one).AsSpan().SequenceEqual(Hash(other));
+    }
+
+    private byte[] Hash(string path)
+    {
+        using var file = _files.OpenFile(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        return SHA256.HashData(file);
+    }
+
     private sealed record Details(string? FromVersion, string ToVersion);
 
     private void CreateCopy(string source, string copy, List<string> written)
@@ -253,7 +308,7 @@ public sealed class PreUpdateBackup
         RestrictFile(copy);
     }
 
-    /// <summary>Keeps the newest <paramref name="keep"/> copies; removes the rest, and any copy a crash left unfinished.</summary>
+    /// <summary>Keeps <paramref name="keep"/> copies, the newest of each database revision before any second one of the same; removes the rest, and any copy a crash left unfinished.</summary>
     private void Prune(string folder, int keep)
     {
         try
@@ -262,6 +317,11 @@ public sealed class PreUpdateBackup
             var kept = parts
                 .Where(file => file.Part.Kind == DatabaseKind)
                 .OrderByDescending(file => file.Part.TakenAt)
+                .ThenByDescending(file => file.Part.Stem, StringComparer.Ordinal)
+                .GroupBy(file => file.Part.Revision, StringComparer.Ordinal)
+                .SelectMany(copies => copies.Select((file, index) => (file.Path, file.Part, Repeat: index > 0)))
+                .OrderBy(file => file.Repeat)
+                .ThenByDescending(file => file.Part.TakenAt)
                 .ThenByDescending(file => file.Part.Stem, StringComparer.Ordinal)
                 .Take(keep)
                 .Select(file => file.Part.Stem)

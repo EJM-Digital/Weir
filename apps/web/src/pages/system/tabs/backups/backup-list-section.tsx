@@ -9,8 +9,8 @@ import { useTableColumns } from "../../../../lib/ui/use-table-columns";
 import { BACKUP_COLUMNS } from "./backup-columns";
 import { BackupTable } from "./backup-table";
 
-/** How many snapshots Weir keeps; older ones are removed as new ones are taken. */
-const SNAPSHOTS_KEPT = 5;
+/** How many Weir keeps of each kind, so the schedule never pushes out one made by hand (ConfigurationBackups.cs). */
+const KEPT_OF_EACH = 5;
 
 /**
  * The backups on this machine: what is in the folder, newest first, each one a download and a restore point. The
@@ -47,7 +47,7 @@ export function BackupListSection({
       title="Backups"
       headingId="suite-settings-backup-snapshots-heading"
       padded
-      count={`Keeps the latest ${SNAPSHOTS_KEPT}`}
+      count={`Keeps the latest ${KEPT_OF_EACH} you make and ${KEPT_OF_EACH} scheduled`}
       note={
         backupsQ.data ? (
           <span

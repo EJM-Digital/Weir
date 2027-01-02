@@ -1,5 +1,7 @@
 import {
   isBelowMinimumSize,
+  isSampleClip,
+  wasRemovedByRule,
   wasRemovedBelowMinimumSize,
   type ProcessingFile,
 } from "../../lib/processing/files-api";
@@ -63,6 +65,17 @@ const REMOVED_BELOW_MINIMUM_SIZE: Guidance = {
   next: "This workflow deletes files its rules refuse, so this one was removed from the watched folder. There is nothing to do.",
 };
 
+/** A release's sample clip: Weir cleans the film or episode and leaves the clip. */
+const SAMPLE_CLIP: Guidance = {
+  title: "This is a sample clip, so Weir left it alone.",
+  next: "The film or episode itself is handled separately, so there is nothing to do.",
+};
+
+const REMOVED_SAMPLE_CLIP: Guidance = {
+  title: "This was a sample clip.",
+  next: "This workflow deletes files its rules refuse, so only the clip was removed from the watched folder. There is nothing to do.",
+};
+
 /** A failed file with a retry still owed: Weir looks again by itself once the wait is over. */
 const RETRY_OWED: Guidance = {
   title: "This attempt failed, and Weir will try again.",
@@ -96,6 +109,9 @@ export function fileGuidance(
     return RETRY_OWED;
   }
   if (wasRemovedBelowMinimumSize(file)) return REMOVED_BELOW_MINIMUM_SIZE;
+  if (isSampleClip(file)) {
+    return wasRemovedByRule(file) ? REMOVED_SAMPLE_CLIP : SAMPLE_CLIP;
+  }
   if (isBelowMinimumSize(file)) return BELOW_MINIMUM_SIZE;
   return BY_STATUS[file.status] ?? NO_GUIDANCE;
 }

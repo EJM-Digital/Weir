@@ -88,6 +88,7 @@ docker run -d \
   -v "$(pwd)/weir-data:/data/weir" \
   -v /srv/media:/media \
   --restart unless-stopped \
+  --stop-timeout 40 \
   ghcr.io/ejm-digital/weir:1.0.0-rc.28
 ```
 
@@ -227,12 +228,30 @@ docker pull ghcr.io/ejm-digital/weir:1.0.0-rc.28
 docker stop weir && docker rm weir
 ```
 
-Your data is in `weir-data`, so it carries over. Take a backup first (below). Going back to an older version
-after an upgrade is only safe from a backup made before it. When the new version has to change the database, it first
-saves a copy of the database, your settings files and the two secrets in `weir-data/backups/pre-update` (the newest five
-are kept), and does not start if it cannot, saying why in the container log. It logs "Saving a copy of Weir's data (N MB)
+Your data is in `weir-data`, so it carries over. Take a backup first (below). To undo an update, see
+[Go back to an earlier version](#go-back-to-an-earlier-version). When the new version has to change the database, it first
+saves a copy of the database, your settings files and the two secrets in `weir-data/backups/pre-update` (five
+are kept, the newest of each database version first), and does not start if it cannot, saying why in the container log. It logs "Saving a copy of Weir's data (N MB)
 before updating…" first; the image's healthcheck allows five minutes for that. If you set your own `healthcheck:`, give it a
 `start_period` as long as the copy takes. **System › About** says where the latest copy is, inside the `weir-data` volume.
+
+### Go back to an earlier version
+
+**If the update failed and Weir won't start**, your data wasn't changed. Put the version you had in the `image:` line (for
+example `ghcr.io/ejm-digital/weir:1.0.0-rc.28`) and run `docker compose up -d`. You don't need to restore anything.
+
+**If the update worked but you want the old version back**, its data has to come back too, because an older Weir can't
+open a database a newer one has changed. Anything Weir did since the update is lost.
+
+1. Run `docker compose stop weir`.
+2. In `weir-data/backups/pre-update`, find the copy from before the update. Its name says when it was saved (the time is
+   UTC) and which version it was about to update to, like `weir-0073-to-1.0.0-20270102T090000Z.db`.
+3. In `weir-data/data`, move `weir.sqlite3` somewhere safe, with `weir.sqlite3-wal` and `weir.sqlite3-shm` if they are there.
+   Don't leave those two behind: they belong to the database you are replacing.
+4. Copy the `.db` file to `weir-data/data/weir.sqlite3`.
+5. If the same copy has files ending `.session.secret` and `.credentials.secret`, copy them to `weir-data/session.secret`
+   and `weir-data/credentials.secret`. Without the right `credentials.secret`, Weir can't read your saved API keys.
+6. Put the version you had in the `image:` line and run `docker compose up -d`.
 
 ## Back up
 
@@ -242,6 +261,8 @@ Weir has two kinds of backup.
   rules and connections) and has **Back up now** and **Restore from file**. Copies are saved in `weir-data/backups`. A copy holds your
   connections' API keys, passwords and alert addresses only when you set a backup password there; they are locked with it, and a
   restore asks for it. Without a password they are left out and you enter them again after restoring.
+  Weir keeps the latest five you make and the latest five the schedule makes. They are on the same disk as Weir, so include
+  `weir-data/backups` in whatever already copies your server's files to a NAS or another machine.
 - **Everything, from Docker.** The whole `weir-data` folder is Weir's database, logs, secrets and backups. To copy
   it safely, stop Weir first so the database is not in the middle of a write:
 

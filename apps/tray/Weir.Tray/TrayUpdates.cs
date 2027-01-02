@@ -342,7 +342,7 @@ sealed class TrayUpdates
 
             // Downloading what was found is Weir's own doing, so it stays off with checking: a person who asked for the check is told
             // of the update and takes it with the download button.
-            var mode = automatic ? _settings.Mode : UpdateMode.NotifyOnly;
+            var mode = automatic ? CurrentSettings().Mode : UpdateMode.NotifyOnly;
             if (mode == UpdateMode.NotifyOnly)
             {
                 WriteState(UpdatePhase.Idle, PendingVersion);
@@ -397,7 +397,9 @@ sealed class TrayUpdates
     }
 
     // The choice is read from the file each time, so a change made in System takes effect at once.
-    private bool CheckingIsOn() => (_readSettings?.Invoke() ?? _settings).CheckForUpdates;
+    private UpdateSettings CurrentSettings() => _readSettings?.Invoke() ?? _settings;
+
+    private bool CheckingIsOn() => CurrentSettings().CheckForUpdates;
 
     // A look that reached GitHub is remembered with its time, whatever it found, so System can tell a person who asked that nothing is newer.
     private async Task<UpdateOutcome> LookForUpdateAsync()
@@ -423,7 +425,7 @@ sealed class TrayUpdates
         }
 
         WriteState(UpdatePhase.Downloaded, PendingVersion);
-        if (_settings.Mode == UpdateMode.Auto)
+        if (CurrentSettings().Mode == UpdateMode.Auto)
         {
             InstallWhenIdle();
         }

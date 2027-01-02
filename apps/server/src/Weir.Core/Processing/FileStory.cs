@@ -303,9 +303,10 @@ public static class FileStory
     private static StoryStep? Choices(WireObject detail)
     {
         var notes = ListOf(detail.TryGetValue("audio_selection_notes", out var raw) ? raw : null);
-        return notes.Count == 0
+        var sentences = notes.Select(TrackNoteWords.Plain).OfType<string>().Take(4).ToList();
+        return sentences.Count == 0
             ? null
-            : new StoryStep("Why these tracks", string.Join(' ', notes.Take(4).Select(note => note.TrimEnd('.') + ".")));
+            : new StoryStep("Why these tracks", string.Join(' ', sentences));
     }
 
     private static StoryStep? Worked(WireObject detail)

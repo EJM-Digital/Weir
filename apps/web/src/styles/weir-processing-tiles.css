@@ -190,6 +190,7 @@ li:last-child > .mm-op {
 }
 
 .mm-next__then a {
+  line-height: 24px;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

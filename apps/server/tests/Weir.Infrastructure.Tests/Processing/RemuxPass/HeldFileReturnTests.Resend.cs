@@ -2,6 +2,7 @@ using Weir.Core.Json;
 using Weir.Core.MediaManagers;
 using Weir.Core.Processing.RemuxPass;
 using Weir.Infrastructure.MediaManagers;
+using Weir.Infrastructure.Processing.RemuxPass;
 
 namespace Weir.Infrastructure.Tests.Processing.RemuxPass;
 
@@ -230,6 +231,23 @@ public sealed partial class HeldFileReturnTests
         Assert.Empty(Reports());
         await FlushOwedReportsAsync();
         Assert.Single(ReportsFor("first"));
+    }
+
+    // --- a pass and a waiting pass-through look at the same file ------------------------------------------------------------
+
+    [Fact]
+    public async Task A_resend_takes_over_the_pass_and_not_the_pass_through_look_waiting_beside_it()
+    {
+        await SetUpAsync(releaseFolder: false);
+        await HandOffAsync("first");
+        var look = new WireObject().Set("relative_media_path", Relative).Set("library_id", _libraryId).Set(GoneLooks.Key, 1);
+        await _fixture.Jobs.EnqueueOrGetAsync("look", IntakeRules.PassThroughJobKind, WireJsonWriter.Dumps(look, WireJsonFormat.Compact));
+        await _fixture.Store.Execute($"UPDATE jobs SET not_before = '2099-01-01 00:00:00.000000' WHERE job_kind = '{IntakeRules.PassThroughJobKind}'");
+
+        await HandOffAsync("second");
+
+        Assert.Equal(1, await RemuxJobsKeyedAsync("second"));
+        Assert.Equal("cancelled", await ScalarTextAsync($"SELECT status FROM jobs WHERE job_kind = '{IntakeRules.PassThroughJobKind}'"));
     }
 
     // --- a pass-through look that has been started ------------------------------------------------------------------------

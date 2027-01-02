@@ -4,6 +4,7 @@ import type { MediaManagerConnection } from "../media-managers/media-managers-ap
 import {
   handedOffBy,
   handedOffNote,
+  isSetUp,
   workflowBadgeLabel,
   workflowKindCounts,
   workflowKindName,
@@ -25,6 +26,21 @@ const CONNECTIONS = [
   connection(3, "radarr", "Radarr"),
   connection(4, "native", "Home script"),
 ];
+
+describe("a workflow that is set up", () => {
+  const empty = {
+    watched_folder: " ",
+    output_folder: "",
+    manager_connection_ids: [] as number[],
+  };
+
+  it("has a folder of its own, or a media manager whose library it cleans in place", () => {
+    expect(isSetUp(empty)).toBe(false);
+    expect(isSetUp({ ...empty, watched_folder: "/in" })).toBe(true);
+    expect(isSetUp({ ...empty, output_folder: "/out" })).toBe(true);
+    expect(isSetUp({ ...empty, manager_connection_ids: [1] })).toBe(true);
+  });
+});
 
 describe("a workflow's kind", () => {
   it("is named by the same rule everywhere: linked only when a media manager is linked", () => {

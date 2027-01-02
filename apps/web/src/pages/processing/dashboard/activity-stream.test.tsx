@@ -8,9 +8,13 @@ import { PULSE_MS } from "./system/log-card-model";
 
 const NOW = Date.parse("2026-08-18T10:00:00Z");
 const feed: { items: ActivityEventItem[] } = { items: [] };
+const asked = vi.fn();
 
 vi.mock("../../../lib/activity/queries", () => ({
-  useActivityRecentQuery: () => ({ data: feed }),
+  useActivityRecentQuery: (filters: unknown) => {
+    asked(filters);
+    return { data: feed };
+  },
 }));
 
 function passEvent(id: number, path: string): ActivityEventItem {
@@ -49,6 +53,15 @@ function renderStream(filter?: "download" | "library") {
 
 beforeEach(() => {
   feed.items = [];
+  asked.mockClear();
+});
+
+it("has the server leave routine checks out, so they cannot fill the page it reads", () => {
+  renderStream();
+
+  expect(asked).toHaveBeenCalledWith(
+    expect.objectContaining({ without_housekeeping: true }),
+  );
 });
 
 afterEach(() => vi.restoreAllMocks());

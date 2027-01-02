@@ -65,6 +65,30 @@
   flex-shrink: 0;
 }
 
+/* The running version beside the main page's title, a quiet link to About. It is 24px tall to press, and the margin takes that
+   back so the title's line stays as it is. */
+.mm-header__version {
+  flex-shrink: 0;
+  margin: -4px 0 -4px -10px;
+  font-size: var(--mm-type-caption);
+  font-variant-numeric: tabular-nums;
+  line-height: 24px;
+  white-space: nowrap;
+  color: var(--mm-text2);
+  text-decoration: none;
+}
+
+.mm-header__version:hover {
+  text-decoration: underline;
+  color: var(--mm-text1);
+}
+
+.mm-header__version:focus-visible {
+  outline: 2px solid var(--mm-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
 /* Only as tall as its tabs, so the header keeps its height; nothing shows when the page has none. */
 .mm-header__tabs {
   display: flex;
@@ -202,6 +226,27 @@
 
 .mm-dash-controls__compact {
   display: none;
+}
+
+/* On a phone the three buttons are wider than the screen, so the picker takes their place. */
+@media (max-width: 480px) {
+  /* The version takes the tabs' room beside the title, so they have the next line, whole. */
+  .mm-header__line:has(> .mm-header__version) {
+    flex-wrap: wrap;
+    row-gap: 4px;
+  }
+
+  .mm-header__version + .mm-header__tabs {
+    flex-basis: 100%;
+  }
+
+  .mm-dash-controls__switch {
+    display: none;
+  }
+
+  .mm-dash-controls__compact {
+    display: block;
+  }
 }
 
 @media (min-width: 921px) {

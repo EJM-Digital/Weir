@@ -233,7 +233,7 @@ public sealed class ProcessingWatchedFolderScanDispatchJobHandler : IJobHandler
             var (paths, pathError) = WatchedFolderScanOps.ResolvePathRuntimeForLibrary(library, _options.WeirHome, _fs);
             if (paths is null)
             {
-                throw new InvalidOperationException(pathError);
+                throw new WorkflowFoldersException(pathError!);
             }
 
             // Manager queue signals: ask every manager linked to this library, and note who did not answer. Always the

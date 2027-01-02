@@ -10,6 +10,7 @@ import {
   failedJobsOf,
   needUnits,
   needsLeftOut,
+  workflowProblems,
 } from "./needs-model";
 
 const workflow = {
@@ -65,6 +66,44 @@ const healthy = {
   filter: "all" as const,
   files: [],
 };
+
+describe("a workflow whose folders need a fix", () => {
+  const row = (
+    readiness: "needs_attention" | "not_verified" | null,
+    why: string | null,
+  ) => ({
+    workflow: { id: 4, name: "Films" },
+    verdict: { readiness },
+    why,
+  });
+
+  it("is on the list, with what is wrong and the way to it", () => {
+    const [group] = buildNeeds({
+      ...healthy,
+      workflowProblems: workflowProblems([
+        row("needs_attention", "The watched folder does not exist."),
+      ]),
+    });
+
+    expect(group.rows).toEqual([
+      expect.objectContaining({
+        title: "Films needs a fix",
+        reason: "The watched folder does not exist.",
+        link: { label: "Open workflows", to: "/setup/workflows" },
+      }),
+    ]);
+  });
+
+  it("is not one that is only not verified, still being checked, or has nothing to say", () => {
+    expect(
+      workflowProblems([
+        row("not_verified", "Weir could not ask Radarr."),
+        row(null, null),
+        row("needs_attention", null),
+      ]),
+    ).toEqual([]);
+  });
+});
 
 describe("what needs a person", () => {
   it("is nothing for a healthy install", () => {

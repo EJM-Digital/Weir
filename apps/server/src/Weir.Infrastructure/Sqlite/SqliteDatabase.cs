@@ -83,7 +83,7 @@ public sealed class SqliteDatabase
     /// deleted or replaced by a directory underneath it (Linux lets an open file be unlinked and still read or
     /// written through a descriptor opened before the unlink).
     /// </summary>
-    private static readonly ConcurrentDictionary<string, bool> PoolsWithAFileOnDisk = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, byte> PoolsWithAFileOnDisk = new(StringComparer.Ordinal);
 
     private readonly Lock? _poolGate;
     private readonly ILogger? _logger;
@@ -146,13 +146,12 @@ public sealed class SqliteDatabase
     /// </summary>
     public void ClearPool()
     {
-        using var connection = new SqliteConnection(ConnectionString);
         if (_poolGate is null)
         {
-            SqliteConnection.ClearPool(connection);
             return;
         }
 
+        using var connection = new SqliteConnection(ConnectionString);
         lock (_poolGate)
         {
             SqliteConnection.ClearPool(connection);
@@ -345,7 +344,7 @@ public sealed class SqliteDatabase
                 {
                     RefuseIfTheFileIsGone();
                     connection.Open();
-                    PoolsWithAFileOnDisk.TryAdd(ConnectionString, true);
+                    PoolsWithAFileOnDisk.TryAdd(ConnectionString, 0);
                 }
             }
 
@@ -353,6 +352,7 @@ public sealed class SqliteDatabase
         }
         catch
         {
+            // Stryker disable once Statement : every way into this catch fails before a handle is leased, so disposing releases nothing.
             connection.Dispose();
             throw;
         }

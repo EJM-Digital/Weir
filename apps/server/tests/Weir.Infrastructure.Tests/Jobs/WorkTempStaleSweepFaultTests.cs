@@ -78,7 +78,7 @@ public sealed class WorkTempStaleSweepFaultTests : IDisposable
         await RunAsync(files);
 
         Assert.True(System.IO.File.Exists(path));
-        Assert.Equal("Work files checked (Movies): nothing left behind", await _store.ScalarText(TitleSql));
+        Assert.Equal(0, await _store.Scalar("SELECT count(*) FROM activity_events"));
     }
 
     [Fact]

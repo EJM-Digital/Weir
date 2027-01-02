@@ -95,11 +95,83 @@ public sealed class ConfigurationBackupsFilesTests : IDisposable
             await RecordAsync($"suite-configuration-{number}.json", $"2026-01-0{number + 1} 00:00:00.000000");
         }
 
-        await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual));
+        await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Schedule));
 
         Assert.False(File.Exists(stray));
         Assert.True(File.Exists(other));
         Assert.True(Directory.Exists(stuck));
         Assert.Equal(ConfigurationBackups.MaxFiles, await _store.Scalar("SELECT count(*) FROM suite_configuration_backup"));
+    }
+
+    private async Task<int> CountAsync(string madeBy) =>
+        (int)await _store.Scalar($"SELECT count(*) FROM suite_configuration_backup WHERE made_by = '{madeBy}'");
+
+    [Fact]
+    public async Task The_schedule_never_pushes_out_a_backup_made_by_hand_nor_the_other_way_round()
+    {
+        var mine = await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual));
+        for (var number = 0; number < ConfigurationBackups.MaxFiles + 2; number++)
+        {
+            await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Schedule));
+        }
+
+        Assert.True(File.Exists(Path.Join(_backups.Directory, mine.FileName)));
+        Assert.Equal((1, ConfigurationBackups.MaxFiles), (await CountAsync("manual"), await CountAsync("schedule")));
+
+        _store.Clock.Set(_store.Clock.GetUtcNow().AddDays(1));
+        for (var number = 0; number < ConfigurationBackups.MaxFiles + 2; number++)
+        {
+            await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual));
+        }
+
+        Assert.False(File.Exists(Path.Join(_backups.Directory, mine.FileName)));
+        Assert.Equal((ConfigurationBackups.MaxFiles, ConfigurationBackups.MaxFiles), (await CountAsync("manual"), await CountAsync("schedule")));
+        Assert.Equal(ConfigurationBackups.MaxFiles * 2, Directory.GetFiles(_backups.Directory).Length);
+    }
+
+    [Fact]
+    public async Task A_backup_that_is_never_committed_leaves_every_older_one_on_disk()
+    {
+        for (var number = 0; number < ConfigurationBackups.MaxFiles; number++)
+        {
+            await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual));
+        }
+
+        var before = Directory.GetFiles(_backups.Directory);
+        await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual), commit: false);
+
+        Assert.All(before, file => Assert.True(File.Exists(file)));
+        Assert.Equal(ConfigurationBackups.MaxFiles, await CountAsync("manual"));
+
+        // The file it left behind is on no record, so the next backup clears it.
+        await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual));
+        Assert.Equal(ConfigurationBackups.MaxFiles, Directory.GetFiles(_backups.Directory).Length);
+    }
+
+    [Fact]
+    public async Task A_half_written_file_from_a_stop_is_cleared_by_the_next_backup()
+    {
+        Directory.CreateDirectory(_backups.Directory);
+        var half = Path.Join(_backups.Directory, "suite-configuration-20260101-000000.json.tmp");
+        await File.WriteAllTextAsync(half, "{");
+
+        await _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual));
+
+        Assert.False(File.Exists(half));
+        Assert.EndsWith(".json", Assert.Single(Directory.GetFiles(_backups.Directory)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_backup_that_cannot_be_saved_fails_and_leaves_no_file_under_its_name()
+    {
+        // A folder holds the name the half-written file would take.
+        Directory.CreateDirectory(_backups.Directory);
+        var stamp = _store.Clock.GetUtcNow().UtcDateTime.ToString("yyyyMMdd-HHmmss", System.Globalization.CultureInfo.InvariantCulture);
+        Directory.CreateDirectory(Path.Join(_backups.Directory, $"suite-configuration-{stamp}.json.tmp"));
+
+        await Assert.ThrowsAnyAsync<Exception>(() => _store.WithUnitOfWork(uow => _backups.CreateAsync(uow, BackupSource.Manual)));
+
+        Assert.Empty(Directory.GetFiles(_backups.Directory));
+        Assert.Equal(0, await CountAsync("manual"));
     }
 }

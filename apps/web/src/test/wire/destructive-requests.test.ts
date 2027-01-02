@@ -58,7 +58,8 @@ describe("the requests that delete, clean or download again", () => {
     }
 
     await expect(`${JSON.stringify(sent, null, 2)}\n`).toMatchFileSnapshot(
-      "../../../../server/tests/fixtures/web-bodies/destructive-requests.json",
+      // By way of the repository's root: a mutation run copies the web app to .stryker-tmp/<name>, which is as deep as apps/web.
+      "../../../../../apps/server/tests/fixtures/web-bodies/destructive-requests.json",
     );
   });
 });

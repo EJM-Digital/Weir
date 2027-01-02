@@ -259,7 +259,7 @@ public static class WatchedFolderScanOps
         var watchedPath = ProcessingLibraryFolders.ExpandForFilesystem(watchedRaw);
         if (!files.DirectoryExists(watchedPath))
         {
-            return (null, $"The {label} workflow's watched folder must be an existing directory.");
+            return (null, ProcessingLibraryFolders.Missing(label, "watched", watchedPath));
         }
 
         var folderRow = new ProcessingLibraryFolderRow(library.Id, library.MediaType, (int)library.DisplayOrder, library.WorkFolder, library.OutputFolder);
@@ -277,7 +277,7 @@ public static class WatchedFolderScanOps
         var outputPath = ProcessingLibraryFolders.ExpandForFilesystem(outRaw);
         if (!files.DirectoryExists(outputPath))
         {
-            return (null, $"The {label} workflow's output folder must be an existing directory.");
+            return (null, ProcessingLibraryFolders.Missing(label, "output", outputPath));
         }
 
         var separationError = ValidatePathSeparation(watchedPath, workPath, outputPath);
@@ -288,7 +288,7 @@ public static class WatchedFolderScanOps
 
         if (!workIsDefault && !files.DirectoryExists(workPath))
         {
-            return (null, $"The {label} workflow's work/temp folder must be an existing directory when set to a custom path.");
+            return (null, ProcessingLibraryFolders.Missing(label, "work", workPath));
         }
 
         return (new ProcessingScanPathRuntime(watchedPath, outputPath, workPath), null);

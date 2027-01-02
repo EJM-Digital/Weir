@@ -1,4 +1,5 @@
 import type { ProcessingLibrary } from "../../../../lib/processing/libraries-api";
+import { isSetUp } from "../../../../lib/processing/workflow-kind";
 
 /** A folder, in the code face it is typed in, cut from its start when it is too long so its last folders show. */
 function FolderPath({ path }: { path: string }) {
@@ -25,11 +26,12 @@ export function WatchedFolderCell({ library }: { library: ProcessingLibrary }) {
 }
 
 /**
- * The folder cleaned files are written to. A workflow with no folders at all only cleans files where they
- * already are; one that watches a folder but has nowhere to write cannot run.
+ * The folder cleaned files are written to. One with no folders that is linked to a media manager only cleans files
+ * where they already are; with no manager either it is not set up; one that watches a folder but has nowhere to write cannot run.
  */
 export function OutputFolderCell({ library }: { library: ProcessingLibrary }) {
   if (library.output_folder) return <FolderPath path={library.output_folder} />;
+  if (!isSetUp(library)) return <Remark>Not set up</Remark>;
   if (!library.watched_folder) return <Remark>Cleans in place</Remark>;
   return (
     <span

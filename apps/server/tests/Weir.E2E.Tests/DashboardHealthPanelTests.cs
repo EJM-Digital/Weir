@@ -77,6 +77,8 @@ public sealed partial class DashboardHealthPanelTests(E2EServer server) : E2ETes
         await using var rig = await ProcessingRig.StartAsync();
         await rig.WithEvidenceAsync(async () =>
         {
+            // Both workflows' folders are there: Weir looks again at one that is missing and tells the page, which would read it once more.
+            await rig.SetUpTvAsync();
             var clientId = await AddDownloadClientAsync(rig, downloads);
             var page = await NewPageAsync(Roomy);
             await page.AddInitScriptAsync(RecordCheckButton);
@@ -88,7 +90,7 @@ public sealed partial class DashboardHealthPanelTests(E2EServer server) : E2ETes
             var workflows = Panel(page).GetByRole(AriaRole.Region, new() { Name = "Workflows", Exact = true }).GetByRole(AriaRole.Listitem);
             await Expect(workflows).ToHaveCountAsync(2, new() { Timeout = PushMs });
             await Expect(workflows.Filter(new() { HasText = "Movies" })).ToContainTextAsync("In sync", new() { Timeout = PushMs });
-            await Expect(workflows.Filter(new() { HasText = "TV" })).ToContainTextAsync("Needs a fix", new() { Timeout = PushMs });
+            await Expect(workflows.Filter(new() { HasText = "TV" })).ToContainTextAsync("In sync", new() { Timeout = PushMs });
 
             // Only what the click asks for is counted: the panel has read everything it lists, and what it was told about that is settled.
             var sent = new List<string>();
@@ -128,9 +130,11 @@ public sealed partial class DashboardHealthPanelTests(E2EServer server) : E2ETes
     [E2EFact]
     public async Task A_workflow_row_says_Checking_until_its_folder_chain_has_answered_and_then_the_verdict()
     {
+        await using var rig = await ProcessingRig.StartAsync();
+        await rig.SetUpTvAsync(watchedFolderGone: true);
         var page = await NewPageAsync(Roomy);
         await page.AddInitScriptAsync(RecordVerdicts);
-        await Navigation.EnsureSignedInAsync(page, BaseUrl);
+        await Navigation.EnsureSignedInAsync(page, rig.BaseUrl);
 
         var verdicts = Panel(page).GetByRole(AriaRole.Region, new() { Name = "Workflows", Exact = true }).GetByRole(AriaRole.Listitem);
         await Expect(verdicts.Filter(new() { HasText = "TV" })).ToContainTextAsync("Needs a fix", new() { Timeout = PushMs });

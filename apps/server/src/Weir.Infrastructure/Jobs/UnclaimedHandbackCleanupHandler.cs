@@ -18,8 +18,8 @@ namespace Weir.Infrastructure.Jobs;
 /// it on.
 /// </summary>
 /// <remarks>
-/// It removes only copies nobody said anything about: a copy a manager imported is released when it says so, and one a
-/// manager said it will not import is kept for a person to deal with. Every removal goes through the same rule as a
+/// It removes copies nobody said anything about, and copies a manager imported that are still waiting to go (in use then, or kept for
+/// a later hand-off that never answered). One a manager said it will not import is kept for a person to deal with. Every removal goes through the same rule as a
 /// manager's "imported" (<see cref="HandbackStore.Release"/>): only Weir's own copy, only inside the output folder, and
 /// only while it is exactly the file Weir wrote. A copy Weir cannot remove this time (in use) is tried again next run.
 /// </remarks>
@@ -71,10 +71,10 @@ public sealed partial class UnclaimedHandbackCleanupHandler : IJobHandler
                 async uow =>
                 {
                     await uow.BeginImmediateAsync().ConfigureAwait(false);
-                    var decided = HandbackStore.Release(row, "a media manager");
+                    var decided = HandbackStore.Release(row, row.OutcomeBy ?? "a media manager", row.ImportedPath);
                     decided = decided.Kind switch
                     {
-                        HandbackReleaseKind.Removed => decided with { Note = HandbackRules.UnclaimedNote(days) },
+                        HandbackReleaseKind.Removed when row.Outcome is null => decided with { Note = HandbackRules.UnclaimedNote(days) },
                         HandbackReleaseKind.AlreadyGone => decided with { Note = HandbackRules.UnclaimedGoneNote },
                         _ => decided,
                     };

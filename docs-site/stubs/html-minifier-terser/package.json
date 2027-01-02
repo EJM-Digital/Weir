@@ -1,0 +1,7 @@
+{
+  "name": "html-minifier-terser",
+  "version": "7.2.0",
+  "private": true,
+  "description": "Stands in for html-minifier-terser, which has open advisories and no fixed release. Weir's docs are minified by @docusaurus/faster instead.",
+  "main": "index.js"
+}

@@ -1,6 +1,7 @@
 /** What needs a person, as groups of rows: each says what is wrong, why, and where to go or what to do about it. */
 import type { ProcessingFile } from "../../../lib/processing/files-api";
 import type { ProcessingLibrary } from "../../../lib/processing/libraries-api";
+import type { Readiness } from "../../../lib/processing/library-folder-chain-api";
 import type { SystemReadiness } from "../../../lib/api/types";
 import { plural } from "../../../lib/ui/mm-plural";
 import type { StatusMeaning } from "../../../lib/ui/status-meaning";
@@ -130,6 +131,35 @@ function setupNeed(
   };
 }
 
+/** A workflow whose folder check found something to fix, and what the check said. */
+export type WorkflowProblem = { id: number; name: string; why: string };
+
+/** The workflows Health says need a fix. One that is only unverified works, so it waits on nobody. */
+export function workflowProblems(
+  rows: readonly {
+    workflow: Pick<ProcessingLibrary, "id" | "name">;
+    verdict: { readiness: Readiness | null };
+    why: string | null;
+  }[],
+): WorkflowProblem[] {
+  return rows.flatMap(({ workflow, verdict, why }) =>
+    verdict.readiness === "needs_attention" && why !== null
+      ? [{ id: workflow.id, name: workflow.name, why }]
+      : [],
+  );
+}
+
+function workflowNeed({ id, name, why }: WorkflowProblem): NeedRow {
+  return {
+    key: `workflow-${id}`,
+    meaning: "attention",
+    title: `${name} needs a fix`,
+    reason: why,
+    detail: why,
+    link: { label: "Open workflows", to: setupTabPath("workflows") },
+  };
+}
+
 function workerNeeds(
   readiness: Pick<SystemReadiness, "worker_health"> | undefined,
 ): NeedRow[] {
@@ -175,7 +205,7 @@ function failedJobsNeed({ count, capped }: FailedJobs): NeedRow | null {
 /** The key of the group that holds what is wrong with Weir itself rather than with any file. */
 const WEIR_GROUP_KEY = "weir";
 
-/** What is wrong with Weir itself rather than with a file: no workflow, stopped work, failed jobs. */
+/** What is wrong with Weir itself rather than with a file: no workflow, folders to fix, stopped work, failed jobs. */
 function weirGroup(rows: NeedRow[]): NeedGroup[] {
   if (rows.length === 0) return [];
   return [
@@ -203,6 +233,8 @@ type NeedSources = {
   workflowId: number | null | undefined;
   readiness: Pick<SystemReadiness, "worker_health"> | undefined;
   failedJobs: FailedJobs;
+  /** The workflows whose folders need a fix, as the Health panel says. */
+  workflowProblems?: readonly WorkflowProblem[];
   /** The kind of work the page is narrowed to, which narrows the files. What is wrong with Weir itself always shows. */
   filter: Filter;
   /** The failed, rejected, held and skipped files; only those that wait on a person are listed. */
@@ -232,11 +264,13 @@ export function buildNeeds({
   workflowId,
   readiness,
   failedJobs,
+  workflowProblems = [],
   filter,
   files,
 }: NeedSources): NeedGroup[] {
   const weirRows = [
     setupNeed(workflows),
+    ...workflowProblems.map(workflowNeed),
     ...workerNeeds(readiness),
     failedJobsNeed(failedJobs),
   ].filter((row): row is NeedRow => row !== null);

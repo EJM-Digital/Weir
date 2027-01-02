@@ -7675,9 +7675,9 @@ export interface components {
       id: number;
       /**
        * Made By
-       * @description Who made the backup: the schedule, or a person pressing Back up now. Null for a backup made before this was kept.
+       * @description Who made the backup: the schedule, a person pressing Back up now, or Weir itself before a restore replaced the settings. Null for a backup made before this was kept.
        */
-      made_by: ("schedule" | "manual") | null;
+      made_by: ("schedule" | "manual" | "before_restore") | null;
       /**
        * Secrets Sealed
        * @description Whether the backup holds the connections' secrets, locked with the backup password that was set when it was made.

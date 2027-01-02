@@ -47,9 +47,15 @@ function SessionRow({
         </span>
       </th>
     ),
-    lastSeen: <td data-col="lastSeen">{formatDate(session.last_seen_at)}</td>,
+    lastSeen: (
+      <td data-col="lastSeen" data-label="Last seen">
+        {formatDate(session.last_seen_at)}
+      </td>
+    ),
     expires: (
-      <td data-col="expires">{formatDate(session.absolute_expires_at)}</td>
+      <td data-col="expires" data-label="Expires">
+        {formatDate(session.absolute_expires_at)}
+      </td>
     ),
     signOut: (
       <td data-col="signOut">

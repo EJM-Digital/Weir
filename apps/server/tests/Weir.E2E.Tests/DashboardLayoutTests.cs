@@ -137,8 +137,8 @@ public sealed class DashboardLayoutTests(E2EServer server) : E2ETestBase(server)
             await OpenAsync(page, rig, view);
             if (view == "live")
             {
-                await Expect(page.GetByTestId("live-filter")).ToBeVisibleAsync();
-                await Expect(page.GetByTestId("live-filter-compact")).ToBeHiddenAsync();
+                await Expect(page.GetByTestId("live-filter")).ToBeHiddenAsync();
+                await Expect(page.GetByTestId("live-filter-compact")).ToBeVisibleAsync();
                 await Expect(page.GetByTestId("pipeline-board").Locator(".mm-pipe__body--stacked")).ToHaveCountAsync(1);
             }
 

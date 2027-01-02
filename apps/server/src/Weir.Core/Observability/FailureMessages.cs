@@ -206,6 +206,7 @@ public static class FailureMessages
         return exception switch
         {
             Jobs.AlreadyRecordedFailureException => new FailureSubject(Jobs.AlreadyRecordedFailureException.FailureTypeName, exception.Message, ExceptionCategory.Other),
+            Jobs.WorkflowFoldersException => new FailureSubject("WorkflowFolders", exception.Message, ExceptionCategory.Filesystem),
             FileNotFoundException or DirectoryNotFoundException => new FailureSubject("FileNotFoundError", exception.Message, ExceptionCategory.Filesystem),
             UnauthorizedAccessException => new FailureSubject("PermissionError", exception.Message, ExceptionCategory.Filesystem),
             TimeoutException => new FailureSubject("TimeoutError", exception.Message, ExceptionCategory.NetworkOrOs),

@@ -161,6 +161,7 @@ public sealed partial class MediaManagerIntake
             return new MediaManagerIntakeIdentity(Authenticated: false, soleConnectionId);
         }
 
+        // Stryker disable once String : Equivalent. A missing secret and a made-up one both fail the digest comparison below with the same refusal.
         var provided = WireStrings.Strip(presented ?? string.Empty);
         if (provided.Length == 0 || !MediaManagerConnectionService.CompareDigest(provided, configured))
         {
@@ -392,10 +393,8 @@ public sealed partial class MediaManagerIntake
                     uow, connection, transaction, active, importEvent, dedupeKey, payload, target, ownerConnectionId, superseded).ConfigureAwait(false);
                 if (taken == Adoption.Adopted)
                 {
-                    foreach (var retired in GoneLooks.RetireOthers(connection, transaction, active, library.Id, target))
-                    {
-                        _jobs.AnnounceQueueChange(transaction, retired.JobKind);
-                    }
+                    // The takeover has already announced the change: a remux pass and a pass-through move the same topics, and each is sent once per commit.
+                    GoneLooks.RetireOthers(connection, transaction, active, library.Id, target);
 
                     covered.Add(target);
                     continue;
@@ -428,7 +427,7 @@ public sealed partial class MediaManagerIntake
             foreach (var target in kept)
             {
                 var keptPayload = IntakeRules.Payload(importEvent, library, relativePath, target);
-                var keptResult = new WireObject().Set("ok", false).Set("outcome", "failed").Set("relative_media_path", target).Set("reason", KeptReason);
+                var keptResult = CompletionReports.KeptResult(target, KeptReason);
                 await _reporter.ReportHandoffCompletionAsync(uow, IntakeRules.PayloadJson(keptPayload), keptResult).ConfigureAwait(false);
             }
 

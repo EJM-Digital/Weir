@@ -105,6 +105,8 @@ export function ActivityStream({
 }: ActivityStreamProps) {
   const recent = useActivityRecentQuery({
     limit: RECENT_EVENTS,
+    // Left out by the server, before the newest are picked: left out here, a quiet day of them would be all there was to show.
+    without_housekeeping: true,
     library_id: workflowId ?? undefined,
     module: filter === "all" ? undefined : ACTIVITY_MODULE_OF_WORK[filter],
   });

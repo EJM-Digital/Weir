@@ -42,6 +42,8 @@ services:
     volumes:
       - weir_data:/data/weir
     restart: unless-stopped
+    # Docker gives a container 10 seconds to stop; Weir may need longer to put a file it is working on down safely.
+    stop_grace_period: 40s
     # Blocks a process from gaining more privileges than its parent (setuid binaries, etc.); the
     # entrypoint's own uid/gid remap goes through the capabilities below instead, not setuid.
     security_opt:

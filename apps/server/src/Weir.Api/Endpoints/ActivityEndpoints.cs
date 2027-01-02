@@ -187,11 +187,13 @@ internal sealed class ActivityEndpointHandlers
             FieldRules.TryBool(new WireString(rawKnownFilesOnly), ["query", "known_files_only"], issues, out var parsedKnownFilesOnly) && parsedKnownFilesOnly;
         var currentOnly = request.Query("current_only") is { } rawCurrentOnly &&
             FieldRules.TryBool(new WireString(rawCurrentOnly), ["query", "current_only"], issues, out var parsedCurrentOnly) && parsedCurrentOnly;
+        var withoutHousekeeping = request.Query("without_housekeeping") is { } rawWithoutHousekeeping &&
+            FieldRules.TryBool(new WireString(rawWithoutHousekeeping), ["query", "without_housekeeping"], issues, out var parsedWithoutHousekeeping) && parsedWithoutHousekeeping;
         var withTotal = request.Query("with_total") is not { } rawWithTotal ||
             FieldRules.TryBool(new WireString(rawWithTotal), ["query", "with_total"], issues, out var parsedWithTotal) && parsedWithTotal;
         issues.ThrowIfAny();
 
-        var filter = new ActivityFilter(module, eventType, search, ParseWhen(dateFrom, "date_from"), ParseWhen(dateTo, "date_to"), trigger, result, libraryId, file, about, knownFilesOnly, currentOnly);
+        var filter = new ActivityFilter(module, eventType, search, ParseWhen(dateFrom, "date_from"), ParseWhen(dateTo, "date_to"), trigger, result, libraryId, file, about, knownFilesOnly, currentOnly, withoutHousekeeping);
         var uow = await request.DbAsync().ConfigureAwait(false);
         var page = await _history.ListRecentAsync(uow, filter, limit, beforeId).ConfigureAwait(false);
         // Only the first page is counted: a count walks every matching row, and later pages know whether more

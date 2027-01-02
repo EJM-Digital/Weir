@@ -67,6 +67,21 @@ public sealed class PreUpdateBackupFaultTests : IDisposable
     }
 
     [Fact]
+    public void An_earlier_copy_that_cannot_be_read_back_is_not_trusted_and_a_new_one_is_saved()
+    {
+        var database = OldDatabase();
+        using (var connection = database.Open())
+        {
+            Backup().Save(connection, "0036_drop_pruner_tables");
+            _time.Advance(TimeSpan.FromMinutes(1));
+            Backup(new FaultingFileSystem().Fail(FileCall.OpenFile, FaultingFileSystem.SharingViolation)).Save(connection, "0036_drop_pruner_tables");
+        }
+
+        Assert.Equal(2, Directory.EnumerateFiles(Folder, "*.db").Count());
+        database.ClearPool();
+    }
+
+    [Fact]
     public void A_copy_the_disk_will_not_let_into_place_is_refused_in_plain_words_and_leaves_nothing_behind()
     {
         var older = OlderCopy(1);
