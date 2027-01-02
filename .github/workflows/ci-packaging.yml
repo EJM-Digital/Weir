@@ -9,7 +9,11 @@ on:
   workflow_call:
     inputs:
       docker:
-        description: Run the Docker smokes and the Linux scenario shards.
+        description: Run the Docker smokes and the Linux scenario shards, those with Deluno aside.
+        type: boolean
+        required: true
+      deluno:
+        description: Run the scenarios with a real Deluno.
         type: boolean
         required: true
       windows:
@@ -184,14 +188,16 @@ jobs:
   # Weir's scenario suite on GitHub's own runners, replacing the Hyper-V VM (docs/exec-plans/active/PLAN-SCENARIOS-IN-CI.md). One job per
   # shard, each with a Compose stack of its own, against the image built from this commit with its real ffmpeg. The shards listed here
   # are those with a scenario ported (scripts/scenarios-ci/homes.json); the VM stays the release gate until each scenario has passed twice here.
+  # The shard with Deluno is called for on its own (the `deluno` input) and is in parts that run side by side: the scenarios that wait out
+  # one of Weir's grace periods, and the rest (scripts/scenarios-ci/shards.mjs, partOfShard).
   scenarios-linux:
-    if: inputs.docker
+    if: inputs.docker || inputs.deluno
     runs-on: ubuntu-latest
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        shard: [weir-only, weir-browser, with-deluno]
+        shard: ${{ fromJSON(inputs.deluno && '["with-deluno-waits", "with-deluno-rest"]' || '["weir-only", "weir-browser"]') }}
     env:
       SHARD: ${{ matrix.shard }}
     steps:

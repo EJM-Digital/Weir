@@ -1,7 +1,9 @@
 // node --test scripts/ci-passed.test.mjs
 // CI's single verdict on hand-built `needs` objects, the shape GitHub's toJSON(needs) produces.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { GATES, verdict } from "./ci-passed.mjs";
 
@@ -78,4 +80,14 @@ test("an idle nightly run passes only when every job, even the always-run ones, 
   assert.deepEqual(verdict(idle), []);
   idle["repo-checks"].result = "success";
   assert.match(verdict(idle).join("\n"), /repo-checks ended success; it was not due/);
+});
+
+test("run as a command it marks the jobs the pull request already passed, and names that run", () => {
+  const all = needs({ due: { run_contract: false, run_tray: false } });
+  all.changes.outputs.reused = "contract";
+  all.changes.outputs.reused_run = "https://example.test/1";
+  const printed = execFileSync(process.execPath, [fileURLToPath(new URL("./ci-passed.mjs", import.meta.url))], { encoding: "utf8", env: { ...process.env, NEEDS: JSON.stringify(all) } });
+  assert.match(printed, /^contract +reused +skipped$/m);
+  assert.match(printed, /^tray +not due +skipped$/m);
+  assert.match(printed, /passed on exactly these files in https:\/\/example.test\/1/);
 });

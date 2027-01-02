@@ -16,14 +16,9 @@
 # requires, and the one the release asks for on the tagged commit (scripts/verify-ci-for-release.mjs).
 # scripts/check-release-workflow-gates.mjs checks that ci-passed needs every job here.
 #
-# server-windows and tray use the same path filter on a push to main as on a pull request, so a commit
-# that only touched, say, a release notes file runs neither again: the tree those jobs cover has not
-# changed since the last commit that did, and that commit already proved it on that same filter (#804 -
-# a release no longer needs a version-bump commit, so this is what keeps cutting one cheap). packaging
-# is different: its own pull-request filter is deliberately narrow (see the `packaging` filter below), so
-# a server or web change that is not itself a packaging-path change still forces packaging on the next
-# push to main, the one place nothing has tested it yet in that tree. A workflow-file change or a manual
-# run still forces every job, on either event.
+# scripts/ci-due.mjs decides which flags are true. In short: a pull request runs what its paths need, without the slow jobs they
+# cannot affect; a pull request with release notes runs everything; and a push to main leaves out every job its pull request
+# already passed on exactly the same files, so merging does not repeat a round. A manual run runs everything.
 name: CI
 
 on:
@@ -62,7 +57,9 @@ jobs:
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # actions and pull-requests: the pull request run that already tested a merged commit's files (scripts/ci-due.mjs).
     permissions:
+      actions: read
       contents: read
       pull-requests: read
     outputs:
@@ -77,10 +74,16 @@ jobs:
       run_contract_windows: ${{ steps.flags.outputs.run_contract_windows }}
       run_tray: ${{ steps.flags.outputs.run_tray }}
       run_coverage: ${{ steps.flags.outputs.run_coverage }}
+      run_coverage_server: ${{ steps.flags.outputs.run_coverage_server }}
       run_coverage_out_of_process: ${{ steps.flags.outputs.run_coverage_out_of_process }}
       run_packaging: ${{ steps.flags.outputs.run_packaging }}
       run_packaging_windows: ${{ steps.flags.outputs.run_packaging_windows }}
+      run_deluno: ${{ steps.flags.outputs.run_deluno }}
       run_arm64: ${{ steps.flags.outputs.run_arm64 }}
+      windows_proof: ${{ steps.flags.outputs.windows_proof }}
+      deluno_proof: ${{ steps.flags.outputs.deluno_proof }}
+      reused: ${{ steps.flags.outputs.reused }}
+      reused_run: ${{ steps.flags.outputs.reused_run }}
       idle: ${{ steps.idle.outputs.idle }}
       contract_areas: ${{ steps.areas.outputs.areas }}
       e2e_shards: ${{ steps.e2e_shards.outputs.shards }}
@@ -241,81 +244,50 @@ jobs:
             # The floors every test leg is held to: a change to them is checked against a fresh measurement of all three.
             coverage_floors:
               - 'docs/coverage/floors.json'
+            # What the scenarios with a real Deluno depend on: the server code that talks to a media manager and reports what became of
+            # a hand-off, and the scenarios themselves. scripts/ci-due.test.mjs fails when a server file named for that is not matched.
+            deluno:
+              - 'apps/server/src/Weir.Core/MediaManagers/**'
+              - 'apps/server/src/Weir.Core/Processing/ManagerQueueSignals.cs'
+              - 'apps/server/src/Weir.Infrastructure/MediaManagers/**'
+              - 'apps/server/src/Weir.Infrastructure/Http/Webhook*.cs'
+              - 'apps/server/src/Weir.Infrastructure/Jobs/UnclaimedHandback*.cs'
+              - 'apps/server/src/Weir.Infrastructure/Processing/RemuxPass/FailurePolicy.cs'
+              - 'apps/server/src/Weir.Infrastructure/Processing/RemuxPass/Gone*.cs'
+              - 'apps/server/src/Weir.Infrastructure/Processing/RemuxPass/Handoff*.cs'
+              - 'apps/server/src/Weir.Infrastructure/Processing/RemuxPass/Processing*.cs'
+              - 'apps/server/src/Weir.Infrastructure/Processing/RemuxPass/Reject*.cs'
+              - 'apps/server/src/Weir.Infrastructure/Processing/RemuxPass/RemuxPassHandler*.cs'
+              - 'apps/server/src/Weir.Api/Endpoints/MediaManager*.cs'
+              - 'scripts/scenarios-in-ci.mjs'
+              - 'scripts/scenarios-ci/*.json'
+              - 'scripts/scenarios-ci/container-box.mjs'
+              - 'scripts/scenarios-ci/film.mjs'
+              - 'scripts/scenarios-ci/images.mjs'
+              - 'scripts/scenarios-ci/log-watch.mjs'
+              - 'scripts/scenarios-ci/run.mjs'
+              - 'scripts/scenarios-ci/shard*.mjs'
+              - 'scripts/scenarios-ci/workflow-support.mjs'
+              - 'scripts/scenarios-ci/with-deluno/**'
+              - '.github/workflows/ci-packaging.yml'
+            # A release: its notes are written in the pull request that prepares it.
+            release:
+              - 'docs/release-notes/v*.md'
             workflows:
               - '.github/**'
 
-      # Web checks also run for server and harness changes: the server embeds the OpenAPI document the web
-      # app's generated types come from, and the E2E smoke serves the built web app. The
-      # audits and the E2E smoke run on pull requests; a push to main was a squash merge its pull request
-      # already ran them on. The arm64 image builds under QEMU, which is slow, so only when the image changes.
+      # scripts/ci-due.mjs holds the rules and its tests. On a push to main it also asks GitHub for the pull request run that
+      # tested these same files; when it cannot tell, everything its paths need runs.
       - name: Which jobs are due
         id: flags
         env:
-          IDLE: ${{ steps.idle.outputs.idle }}
           EVENT: ${{ github.event_name }}
-          SERVER: ${{ steps.filter.outputs.server }}
-          WEB: ${{ steps.filter.outputs.web }}
-          HARNESS: ${{ steps.filter.outputs.harness }}
-          SCRIPTS_WINDOWS: ${{ steps.filter.outputs.scripts_windows }}
-          TRAY: ${{ steps.filter.outputs.tray }}
-          FLOORS: ${{ steps.filter.outputs.coverage_floors }}
-          PACKAGING: ${{ steps.filter.outputs.packaging }}
-          WINDOWS: ${{ steps.filter.outputs.windows }}
-          MEDIA_TOOLS: ${{ steps.filter.outputs.media_tools }}
-          DOCKER: ${{ steps.filter.outputs.docker }}
-          WORKFLOWS: ${{ steps.filter.outputs.workflows }}
+          IDLE: ${{ steps.idle.outputs.idle }}
+          FILTERS: ${{ toJSON(steps.filter.outputs) }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [ "$IDLE" = true ]; then
-            for flag in scripts_windows server_linux server_windows server_audit web web_audit e2e contract contract_windows tray coverage coverage_out_of_process packaging packaging_windows arm64; do
-              echo "run_$flag=false"
-            done | tee -a "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          either() { for value in "$@"; do if [ "$value" = true ]; then echo true; return; fi; done; echo false; }
-          both() { for value in "$@"; do if [ "$value" != true ]; then echo false; return; fi; done; echo true; }
-          manual=$([ "$EVENT" = workflow_dispatch ] && echo true || echo false)
-          main_push=$([ "$EVENT" = push ] && echo true || echo false)
-          nightly=$([ "$EVENT" = schedule ] && echo true || echo false)
-          all=$(either "$manual" "$WORKFLOWS")
-          on_pull_request() { if [ "$main_push" = true ]; then echo false; else echo "$1"; fi; }
-          # A Windows leg is due when its Linux twin is: on a push to main, by hand and when a workflow changes. A pull request
-          # also needs a Windows path in it, and the nightly run (which the Linux twins skip) always runs them.
-          windows_paths=$(either "$all" "$WINDOWS" "$MEDIA_TOOLS")
-          windows_leg() {
-            if [ "$nightly" = true ]; then echo true
-            elif [ "$EVENT" = pull_request ]; then both "$1" "$windows_paths"
-            else echo "$1"; fi
-          }
-
-          web=$(either "$all" "$SERVER" "$HARNESS" "$WEB")
-          # The unit tests of all three projects, the contract suite and the E2E smoke run to measure coverage when the floors change.
-          web_tests=$(either "$web" "$FLOORS")
-          contract_tests=$(either "$all" "$SERVER" "$FLOORS")
-          e2e_tests=$(on_pull_request "$web_tests")
-          tray_tests=$(either "$all" "$TRAY" "$FLOORS")
-          # packaging's own filter stays narrow on a pull request (see below); a server or web change
-          # outside it still needs packaging tested once it lands on main, since nothing else will.
-          packaging_reached_by_main=$(both "$main_push" "$(either "$SERVER" "$WEB")")
-          packaging_due=$(either "$all" "$PACKAGING" "$packaging_reached_by_main")
-          {
-            echo "run_scripts_windows=$(either "$all" "$nightly" "$SCRIPTS_WINDOWS")"
-            echo "run_server_linux=$(either "$all" "$SERVER" "$MEDIA_TOOLS" "$FLOORS")"
-            echo "run_server_windows=$(either "$all" "$SERVER" "$MEDIA_TOOLS" "$FLOORS")"
-            echo "run_server_audit=$(on_pull_request "$(either "$all" "$SERVER")")"
-            echo "run_web=$web_tests"
-            echo "run_web_audit=$(on_pull_request "$(either "$all" "$WEB")")"
-            echo "run_e2e=$e2e_tests"
-            echo "run_contract=$contract_tests"
-            echo "run_tray=$tray_tests"
-            echo "run_coverage=$(either "$web_tests" "$tray_tests")"
-            # The out-of-process figure is the contract suite and the E2E smoke together: judged only when both ran.
-            echo "run_coverage_out_of_process=$(both "$contract_tests" "$e2e_tests")"
-            echo "run_packaging=$packaging_due"
-            echo "run_packaging_windows=$(windows_leg "$packaging_due")"
-            echo "run_contract_windows=$(windows_leg "$contract_tests")"
-            echo "run_arm64=$(either "$manual" "$DOCKER")"
-          } | tee -a "$GITHUB_OUTPUT"
+          node scripts/ci-due.mjs | tee -a "$GITHUB_OUTPUT"
 
   # Cheap checks on the repository itself, on every change.
   repo-checks:
@@ -1005,7 +977,7 @@ jobs:
       # One download per leg, each into its own folder. A pattern that matches a single artifact is unpacked
       # straight into `path` rather than a folder named after it, so a run where only one leg ran would lose it.
       - name: Download the server coverage
-        if: needs.changes.outputs.run_server_linux == 'true'
+        if: needs.changes.outputs.run_coverage_server == 'true'
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
           pattern: coverage-server-*
@@ -1065,7 +1037,7 @@ jobs:
       # way and the Linux leg the other (if (OperatingSystem.IsWindows())) never added up, where OpenCover lists each branch's hits
       # and ReportGenerator unions them (docs/coverage/README.md). The report the floors read is still Cobertura.
       - name: Merge the server coverage
-        if: needs.changes.outputs.run_server_linux == 'true'
+        if: needs.changes.outputs.run_coverage_server == 'true'
         run: >-
           reportgenerator "-reports:coverage-input/coverage-server-*/**/coverage.opencover.xml"
           "-targetdir:coverage/server" "-reporttypes:Html;Cobertura;JsonSummary"
@@ -1101,7 +1073,7 @@ jobs:
 
       - name: Coverage against the floors
         env:
-          SERVER: ${{ needs.changes.outputs.run_server_linux }}
+          SERVER: ${{ needs.changes.outputs.run_coverage_server }}
           TRAY: ${{ needs.changes.outputs.run_tray }}
           WEB: ${{ needs.changes.outputs.run_web == 'true' && needs.changes.outputs.run_e2e == 'true' }}
           OUT_OF_PROCESS: ${{ needs.changes.outputs.run_coverage_out_of_process }}
@@ -1131,6 +1103,7 @@ jobs:
     with:
       docker: true
       windows: false
+      deluno: false
       arm64: ${{ needs.changes.outputs.run_arm64 == 'true' }}
       version: ${{ inputs.version || '' }}
 
@@ -1143,12 +1116,26 @@ jobs:
     with:
       docker: false
       windows: true
+      deluno: false
+      arm64: false
+      version: ${{ inputs.version || '' }}
+
+  # Weir beside a real Deluno, in parts that run side by side (ci-packaging.yml): for a release, by hand, and when the code that talks to
+  # Deluno changes. record-deluno.yml runs the same scenarios weekly.
+  deluno:
+    needs: changes
+    if: needs.changes.outputs.run_deluno == 'true'
+    uses: ./.github/workflows/ci-packaging.yml
+    with:
+      docker: false
+      windows: false
+      deluno: true
       arm64: false
       version: ${{ inputs.version || '' }}
 
   # The verdict. `always()` so it reports even when a job it needs failed or was skipped.
   ci-passed:
-    needs: [changes, repo-checks, scripts-windows, server-linux, server-windows, web-dist, web, e2e-smoke, contract, contract-windows, tray, coverage, packaging, packaging-windows, no-silent-reverts]
+    needs: [changes, repo-checks, scripts-windows, server-linux, server-windows, web-dist, web, e2e-smoke, contract, contract-windows, tray, coverage, packaging, packaging-windows, deluno, no-silent-reverts]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -1160,9 +1147,13 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: node scripts/ci-passed.mjs
 
-      # Reached only when the Windows contract legs and the Windows scenario shards were due and the step above passed, so a
-      # skipped step means the Windows legs did not run. The release reads this step on the tagged commit or an earlier one
-      # with the same shipped files (scripts/verify-heavy-ci-for-release.mjs).
+      # Reached only when the step above passed, and run only when the jobs named were due here, or passed in the pull request on exactly
+      # these files (scripts/ci-due.mjs). A skipped step means they have not been proven. The release reads both steps on the tagged
+      # commit or an earlier one with the same shipped files (scripts/verify-heavy-ci-for-release.mjs).
       - name: The Windows legs ran and passed
-        if: ${{ needs.changes.outputs.run_contract_windows == 'true' && needs.changes.outputs.run_packaging_windows == 'true' }}
+        if: ${{ needs.changes.outputs.windows_proof == 'true' }}
         run: echo "The Windows contract legs and the Windows scenario shards ran and passed."
+
+      - name: The Deluno scenarios ran and passed
+        if: ${{ needs.changes.outputs.deluno_proof == 'true' }}
+        run: echo "The scenarios with a real Deluno ran and passed."

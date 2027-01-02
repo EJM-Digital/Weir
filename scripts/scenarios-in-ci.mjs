@@ -9,6 +9,8 @@
 // The windows-update shard installs the newest published release instead and updates it to the build under test through the tray's own update
 // code, from a release feed made of that build's packages (--feed), so it is also given the release and its Setup.
 //
+// A shard can be run in two parts side by side: <shard>-waits and <shard>-rest (scenarios-ci/shards.mjs, partOfShard).
+//
 // Usage: node scripts/scenarios-in-ci.mjs <linux shard> --candidate <local image> [--only <id,id>] [--logs <folder>]
 //        node scripts/scenarios-in-ci.mjs <windows shard> --setup <Weir-win-Setup.exe> [--version <version>] [--only <id,id>] [--logs <folder>]
 //        node scripts/scenarios-in-ci.mjs windows-update --feed <folder> --previous-setup <Weir-win-Setup.exe> --previous-feed <releases.win.json>
@@ -21,6 +23,7 @@ import { pathToFileURL } from "node:url";
 import { catalogIds, linuxShards, loadHomes, problemsWithHomes, scenariosOfShard, windowsShards } from "./scenarios-ci/homes.mjs";
 import { exitCode, summaryMarkdown } from "./scenarios-ci/run.mjs";
 import { runLinuxShard, runWindowsShardHere } from "./scenarios-ci/shard-runners.mjs";
+import { partOfShard } from "./scenarios-ci/shards.mjs";
 import { whyNotAThrowawayMachine } from "./scenarios-ci/windows-machine.mjs";
 
 const CATALOG = "scripts/scenarios/Weir.Scenarios.Catalog.ps1";
@@ -78,7 +81,8 @@ async function run(argv, { env, platform, shards, homes, log, error }) {
       logs: { type: "string", default: "artifacts/scenarios-in-ci" },
     },
   });
-  const [shard] = positionals;
+  const [name] = positionals;
+  const { shard, includes } = partOfShard(name ?? "");
   const broken = problemsWithHomes(homes, catalogIds(readFileSync(CATALOG, "utf8")));
   if (broken.length > 0) usage(`The scenario homes (scripts/scenarios-ci/homes.json) are wrong:\n${broken.join("\n")}`);
   const linux = linuxShards(homes).includes(shard);
@@ -91,12 +95,13 @@ async function run(argv, { env, platform, shards, homes, log, error }) {
     if (missing.length > 0) usage(`${shard} updates a release to the build under test, so it needs ${missing.map((name) => `--${name}`).join(", ")}.`);
   }
   if (!linux && !windows) usage(`The shard must be one of ${[...linuxShards(homes), ...windowsShards(homes)].join(", ")}.`);
-  const ids = chooseScenarios(homes, shard, values.only);
+  const ids = chooseScenarios(homes, shard, values.only).filter(includes);
+  if (ids.length === 0) usage(`${name} has none of the scenarios asked for.`);
   if (windows) {
     const refusal = whyNotAThrowawayMachine(env, platform);
     if (refusal) usage(`${shard} installs and uninstalls Weir for real, and ${refusal}.`);
   }
-  const logFolder = join(values.logs, shard);
+  const logFolder = join(values.logs, name);
 
   const subject = linux
     ? { label: "Image under test", value: values.candidate }
@@ -110,10 +115,10 @@ async function run(argv, { env, platform, shards, homes, log, error }) {
     ? await shards.runLinuxShard({ shard, ids, candidate: values.candidate, logFolder })
     : { results: await shards.runWindowsShardHere({ shard, ids, setup: values.setup, version: values.version, logFolder, update }), collectFailed: false };
 
-  const summary = summaryMarkdown(results, { shard, ...subject });
+  const summary = summaryMarkdown(results, { shard: name, ...subject });
   log(summary);
   mkdirSync(logFolder, { recursive: true });
-  writeFileSync(join(logFolder, "results.json"), JSON.stringify({ shard, [linux ? "candidate" : "setup"]: subject.value, results }, null, 2));
+  writeFileSync(join(logFolder, "results.json"), JSON.stringify({ shard: name, [linux ? "candidate" : "setup"]: subject.value, results }, null, 2));
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
   for (const result of results.filter((entry) => entry.status !== "passed")) error(`::error::${result.id}: ${result.detail}`);
   return collectFailed ? 1 : exitCode(results);
