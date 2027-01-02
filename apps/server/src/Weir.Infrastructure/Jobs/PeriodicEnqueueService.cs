@@ -115,6 +115,9 @@ public sealed class PeriodicEnqueueService : BackgroundService
                 var due = retryAt ?? (lastRun is { } last ? last + interval : now);
                 if (due <= now)
                 {
+                    // Listed before the job is queued: a worker can finish it at once, and a run of an unlisted task is not recorded.
+                    _clock.Record(enqueuer.Name, enqueuer.JobKind, now, interval);
+                    AnnounceCleanup(enqueuer.JobKind);
                     if (await TryEnqueueAsync(enqueuer, stoppingToken).ConfigureAwait(false))
                     {
                         lastRun = now;
