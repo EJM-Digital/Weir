@@ -13,13 +13,12 @@ The image is `ghcr.io/ejm-digital/weir`. The tag after the colon picks the versi
 
 | Tag | What it is | Use it when |
 | --- | --- | --- |
-| `1.0.0-rc.28` | Exactly that release, forever | You want to choose when Weir changes. **Use this while Weir is a release candidate.** Newer ones are listed on the [Releases page](https://github.com/EJM-Digital/Weir/releases). |
-| `latest` | The newest stable release | You are happy for `docker compose pull` to move you to whatever is newest. It does not exist yet: it arrives with 1.0.0. |
+| `1.0.0` | Exactly that release, forever | You want to choose when Weir changes. Newer ones are listed on the [Releases page](https://github.com/EJM-Digital/Weir/releases). |
+| `latest` | The newest stable release | You are happy for `docker compose pull` to move you to whatever is newest. The examples below use it. |
 
-Release candidates are published under their version tag only. They never move `latest`, so until 1.0.0 you
-name the version, as every example below does.
+Release candidates are published under their version tag only. They never move `latest`.
 
-The image tag has no `v`: the release `v1.0.0-rc.28` is the image `1.0.0-rc.28`.
+The image tag has no `v`: the release `v1.0.0` is the image `1.0.0`.
 
 ## 1. The quickest start
 
@@ -28,7 +27,7 @@ Make a folder for Weir, and save this as `compose.yaml` inside it:
 ```yaml
 services:
   weir:
-    image: ghcr.io/ejm-digital/weir:1.0.0-rc.28
+    image: ghcr.io/ejm-digital/weir:latest
     container_name: weir
     hostname: my-server        # what Weir calls itself: "Weir on my-server"
     ports:
@@ -59,7 +58,7 @@ This is the version most people want: your media folders, the right file owner, 
 ```yaml
 services:
   weir:
-    image: ghcr.io/ejm-digital/weir:1.0.0-rc.28
+    image: ghcr.io/ejm-digital/weir:latest
     container_name: weir
     hostname: my-server
     ports:
@@ -89,7 +88,7 @@ docker run -d \
   -v /srv/media:/media \
   --restart unless-stopped \
   --stop-timeout 40 \
-  ghcr.io/ejm-digital/weir:1.0.0-rc.28
+  ghcr.io/ejm-digital/weir:latest
 ```
 
 What each part means:
@@ -213,18 +212,18 @@ and reach it only through a proxy on the same machine, publish it on the loopbac
 
 Weir updates its own database when it starts, so updating is just replacing the container.
 
-With a pinned tag, edit the tag in `compose.yaml` first (for example `1.0.0-rc.28`), then:
+With a pinned tag, edit the tag in `compose.yaml` first (for example `1.0.0`), then:
 
 ```bash
 docker compose pull
 docker compose up -d
 ```
 
-Once 1.0.0 is out and you use `latest`, only the two commands are needed. With `docker run`, pull the new image, then stop and
+With `latest`, only the two commands are needed. With `docker run`, pull the new image, then stop and
 remove the old container and run the same `docker run` command again:
 
 ```bash
-docker pull ghcr.io/ejm-digital/weir:1.0.0-rc.28
+docker pull ghcr.io/ejm-digital/weir:latest
 docker stop weir && docker rm weir
 ```
 

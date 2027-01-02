@@ -311,6 +311,18 @@ describe("AppShell", () => {
     expect(brand).not.toHaveTextContent("Media cleaner");
   });
 
+  it("shows the running version beside Weir's name, on every page", () => {
+    for (const page of ["/", "/library"]) {
+      const { unmount } = renderShell(
+        page,
+        <Route path="*" element={<div>Page</div>} />,
+      );
+      const brand = screen.getByRole("link", { name: "Weir · RIG home" });
+      expect(within(brand).getByText("v2.1.2")).toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("shows who is signed in, and only that, at the foot of the menu", () => {
     renderShell("/");
 

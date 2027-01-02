@@ -32,7 +32,7 @@ Decided by the owner, 7 Oct 2026 (#903), after bugs kept turning up in things th
    tag whose commit has no passing one. A pass on an earlier commit counts when no file that ships changed since and it
    was run for the same version (the owner, 16 Oct 2026; `docs/release.md`, "A pass carries over"): a change only to
    tests, scripts, docs or CI keeps it, and a shipped file or a version change does not. A full run that failed only on harness or timing problems, fixed in a way that touches no file that ships, also counts together with the failed scenarios re-run alone and passing on the same build; `scripts/combine-golden-path-records.mjs` checks that and writes the combined record before it sets the status (the owner, 17 Oct 2026; `docs/release.md`). There is no release-candidate pass-through and no waiver: a release is proven before its
-   tag, never after it (the owner, 11 Oct 2026, #954; the pass-through added in #907 is gone). An intermittent failure is a bug
+   tag, never after it (the owner, 11 Oct 2026, #954; the pass-through added in #907 is gone). 1.0.0 is the one exception, by the owner's decision of 2 Jan 2027 (`docs/release.md`, "Proof before tagging"). An intermittent failure is a bug
    until its root cause is found.
 4. **Broad changes need a full click-through before they ship:** class rewrites, dependency bumps and refactors are
    checked by walking the whole product, not by the tests that cover the lines they touched.

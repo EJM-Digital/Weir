@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { REPOSITORY } from "./repository.mjs";
-import { NO_PASSING_RUN, evaluateStatuses, latestStatus, releaseVersion, runGate } from "./verify-golden-path-for-release.mjs";
+import { NO_PASSING_RUN, OWNER_DECISIONS, evaluateStatuses, latestStatus, releaseVersion, runGate } from "./verify-golden-path-for-release.mjs";
 
 let nextId = 1;
 const status = (overrides = {}) => ({
@@ -133,8 +133,23 @@ test("a release candidate with a passing record goes ahead, and the verdict name
 });
 
 test("a stable release is judged the same way as a release candidate", () => {
-  assert.equal(gate("v1.0.0", []).passed, false);
-  assert.equal(gate("v1.0.0", [status()]).passed, true);
+  assert.equal(gate("v1.0.1", []).passed, false);
+  assert.equal(gate("v1.0.1", [status()]).passed, true);
+});
+
+test("1.0.0 alone may go ahead without a run, by the owner's decision, and the verdict never calls it a pass", () => {
+  assert.deepEqual(Object.keys(OWNER_DECISIONS), ["1.0.0"]);
+  const verdict = gate("v1.0.0", []);
+  assert.equal(verdict.passed, true);
+  assert.match(verdict.out, /NOT RUN, allowed for 1\.0\.0 only: the owner decided on 2 Jan 2027/);
+  assert.doesNotMatch(verdict.out, /PASS/);
+  for (const tag of ["v1.0.0-rc.29", "v1.0.1", "v1.1.0", "v2.0.0"]) assert.equal(gate(tag, []).passed, false, tag);
+});
+
+test("the owner's decision does not cover a run that was made and failed", () => {
+  const verdict = gate("v1.0.0", [status({ state: "failure", description: "Pause did not hold" })]);
+  assert.equal(verdict.passed, false);
+  assert.match(verdict.err, /Pause did not hold/);
 });
 
 test("the gate says nothing is waived: it names the tag's version and the commit it judges", () => {

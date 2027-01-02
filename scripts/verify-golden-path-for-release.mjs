@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Release gate: refuse to publish any tag, a release candidate included, unless Weir's scenario suite has passed on
 // the exact commit the tag points at. There is no pass-through for a release candidate and no waiver: a release is
-// proven before its tag, never after it (the owner, 11 Oct 2026, #954; the pass-through added in #907 is gone).
+// proven before its tag, never after it (the owner, 11 Oct 2026, #954; the pass-through added in #907 is gone). The one
+// exception is OWNER_DECISIONS below: a single named version the owner chose to release without the run.
 //
 // The proof (docs/release.md, "Proof before tagging") is a run of the real product on a clean machine, installed from
 // that commit's own build: scripts/scenarios/Invoke-WeirScenarios.ps1 on the golden VM. A passing run records its
@@ -34,6 +35,17 @@ export const GOLDEN_PATH_CONTEXT = "golden-path";
 
 export const NO_PASSING_RUN =
   "This commit has no passing golden-path run. Run Weir's scenario suite on this exact build (see docs/release.md), then re-run the release.";
+
+// Versions the owner chose to release without a scenario-suite run, each by name with what was done instead. An entry
+// covers that exact version only, never records a pass, and does not cover a run that failed. Only the owner adds one.
+export const OWNER_DECISIONS = Object.freeze({
+  "1.0.0": Object.freeze({
+    decided: "2 Jan 2027",
+    instead:
+      "a build of this code installed over rc.28 on the owner's own server, a real film followed from download to library, and " +
+      "a fresh install and an update in a Windows VM. CI's own jobs, the Windows ones included, are still required.",
+  }),
+});
 
 // The version a release tag names. Every `v*` tag is gated, so this refuses only what is not a release tag at all,
 // rather than letting it through unjudged.
@@ -77,14 +89,15 @@ export function passedVersion(status) {
 }
 
 // Finds the pass that counts for `sha`, the commit being tagged as `version`: its own, else the nearest earlier commit's
-// whose shipped files are identical. Returns { ok: true, sha, status, carried, reason } or { ok: false, problems }.
+// whose shipped files are identical. Returns { ok: true, sha, status, carried, reason } or { ok: false, problems },
+// with failed: true when a run was made and did not pass.
 // listStatuses(commit) returns that commit's statuses; git(args) runs git and throws on a non-zero exit.
 export function findGoldenPathPass({ sha, version, listStatuses, git, maxCommits = MAX_CARRY_COMMITS }) {
   const own = listStatuses(sha);
   const ownProblems = evaluateStatuses(own);
   if (ownProblems.length === 0) return { ok: true, sha, status: latestStatus(own), carried: false, reason: "it is the tagged commit itself" };
   // A run recorded on this very commit that did not pass is the answer: an older pass cannot override it.
-  if (latestStatus(own)) return { ok: false, problems: ownProblems };
+  if (latestStatus(own)) return { ok: false, failed: true, problems: ownProblems };
 
   let earlier;
   try {
@@ -103,7 +116,7 @@ export function findGoldenPathPass({ sha, version, listStatuses, git, maxCommits
     if (!latest) continue;
     const problems = evaluateStatuses(statuses);
     if (problems.length > 0) {
-      return { ok: false, problems: [...ownProblems, `the nearest earlier commit with the same shipped files, ${candidate}, did not pass: ${problems.join("; ")}`] };
+      return { ok: false, failed: true, problems: [...ownProblems, `the nearest earlier commit with the same shipped files, ${candidate}, did not pass: ${problems.join("; ")}`] };
     }
     const ranFor = passedVersion(latest);
     if (ranFor === null) {
@@ -153,6 +166,14 @@ export function runGate({ tag, repository, sha, statusesOf = listStatuses, git =
     }
     if (passed.description) log(`  ${passed.description}`);
     if (passed.target_url) log(`  Evidence: ${passed.target_url}`);
+    return true;
+  }
+
+  // Only a missing run is covered: a run that was made and did not pass is still the answer.
+  const decision = Object.hasOwn(OWNER_DECISIONS, version) ? OWNER_DECISIONS[version] : null;
+  if (decision && !found.failed) {
+    log(`NOT RUN, allowed for ${version} only: the owner decided on ${decision.decided} to release it without the scenario suite.`);
+    log(`  Tested instead: ${decision.instead}`);
     return true;
   }
 
