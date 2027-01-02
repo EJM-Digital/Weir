@@ -276,7 +276,7 @@ jobs:
           fi
 
       # Deluno's recordings of its talk with Weir must be of a build at most one release behind this tag (#979), so a
-      # tag is never cut on recordings of a much older Weir. Record again on the golden VM first (docs/release.md).
+      # tag is never cut on recordings of a much older Weir. Record again first with record-deluno.yml (docs/release.md).
       - name: Recordings of Weir are recent enough for this tag
         run: node scripts/check-recorded-freshness.mjs --version "$TAG"
 
