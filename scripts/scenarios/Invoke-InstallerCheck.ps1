@@ -50,13 +50,15 @@ param(
     [Parameter(Mandatory)] [string] $PreviousInstallerPath,
     [Parameter(Mandatory)] [ValidatePattern('^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$')] [string] $Version,
     [Parameter(Mandatory)] [ValidatePattern('^[0-9a-f]{40}$')] [string] $CommitSha,
-    [string] $Repository = 'EJM-Digital/Weir',
+    [string] $Repository,
     [string] $OutDirectory,
     [int] $PhaseTimeoutMinutes = 30,
     [switch] $NoStatus
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path (Split-Path $PSScriptRoot) 'repository.ps1')
+if (-not $Repository) { $Repository = $WeirRepository }
 . (Join-Path $PSScriptRoot 'Weir.Scenarios.Lib.ps1')
 . (Join-Path $PSScriptRoot 'Weir.Scenarios.Catalog.ps1')
 
