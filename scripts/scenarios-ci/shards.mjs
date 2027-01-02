@@ -42,5 +42,16 @@ export const SHARDS = {
   "weir-browser": { account: false, browser: true, scenarios: { "first-visit-account": { run: firstVisitAccount, logs: "since-start" } } },
 };
 
+/**
+ * The shard and scenarios a name stands for. A shard's own name is all of it. `<shard>-waits` is the scenarios that wait out a grace period of
+ * Weir's own (`ceilingMinutes`) and `<shard>-rest` the others, so the two can run side by side and no scenario is in neither or both.
+ */
+export function partOfShard(name, shards = SHARDS) {
+  const [, shard, part] = /^(.*)-(waits|rest)$/.exec(name) ?? [];
+  if (!shards[shard]) return { shard: name, includes: () => true };
+  const waits = (id) => shards[shard].scenarios[id]?.ceilingMinutes !== undefined;
+  return { shard, includes: part === "waits" ? waits : (id) => !waits(id) };
+}
+
 /** Every scenario with code, by catalogue id. */
 export const allScenarios = () => Object.assign({}, ...Object.values(SHARDS).map((shard) => shard.scenarios));

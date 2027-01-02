@@ -134,3 +134,14 @@ test("run as a command with nothing to run it says what it takes and exits 2", (
   assert.equal(result.status, 2);
   assert.match(result.stderr, /The shard must be one of .*\nUsage: node scripts\/scenarios-in-ci\.mjs/);
 });
+
+test("a part of a shard runs that shard's stack with only its own scenarios, and keeps its logs apart", async () => {
+  const { code, ran, logs } = await command(["with-deluno-waits", "--candidate", "weir-ci-smoke"]);
+  assert.equal(code, 0);
+  assert.equal(ran[0][1].shard, "with-deluno");
+  assert.deepEqual(ran[0][1].ids, ["deluno-deleted-before-cleaning"]);
+  assert.equal(JSON.parse(readFileSync(path.join(logs, "with-deluno-waits", "results.json"), "utf8")).shard, "with-deluno-waits");
+  const none = await command(["with-deluno-waits", "--candidate", "weir-ci-smoke", "--only", "deluno-resend"]);
+  assert.equal(none.code, 2);
+  assert.match(none.complaints.join(), /with-deluno-waits has none of the scenarios asked for/);
+});

@@ -8,6 +8,8 @@
 // A scheduled run on a day main had no commit (`changes` publishes idle=true) has nothing to test, so every job, the ones that
 // always run included, must end `skipped`; that run passes but never counts as the release's proof (its "The Windows legs ran and
 // passed" step is skipped, and the release reads only push and manual runs of the verdict).
+// On a push to main a job is also not due when its pull request already passed it on exactly the same files (scripts/ci-due.mjs); the table
+// printed here names those and the run that proved them.
 // `changes` itself must succeed, because without it no flag can be trusted.
 //
 // Usage (in ci.yml): NEEDS='${{ toJSON(needs) }}' node scripts/ci-passed.mjs
@@ -34,6 +36,8 @@ export const GATES = {
   // Both call ci-packaging.yml: the Docker smokes and Linux scenario shards, and the Windows package smoke and scenario shards.
   packaging: "run_packaging",
   "packaging-windows": "run_packaging_windows",
+  // The scenarios with a real Deluno, in parts (ci-packaging.yml).
+  deluno: "run_deluno",
 };
 
 // Returns one line per problem; empty means CI passed.
@@ -70,13 +74,16 @@ export function verdict(needs) {
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
   const needs = JSON.parse(process.env.NEEDS || "{}");
   const problems = verdict(needs);
+  const outputs = needs.changes?.outputs ?? {};
+  const reused = (outputs.reused || "").split(" ").filter(Boolean);
   for (const [job, flag] of Object.entries(GATES)) {
-    const due = needs.changes?.outputs?.idle === "true" ? "idle" : flag === null ? "always" : needs.changes?.outputs?.[flag] === "true" ? "due" : "not due";
+    const due = needs.changes?.outputs?.idle === "true" ? "idle" : flag === null ? "always" : needs.changes?.outputs?.[flag] === "true" ? "due" : reused.includes(flag.replace("run_", "")) ? "reused" : "not due";
     console.log(`${job.padEnd(22)} ${due.padEnd(8)} ${needs[job]?.result ?? "missing"}`);
   }
   if (problems.length) {
     for (const problem of problems) console.error(`::error::${problem}`);
     process.exit(1);
   }
-  console.log("Every job that was due passed, and every other job was skipped by path filtering.");
+  if (reused.length) console.log(`The jobs marked reused passed on exactly these files in ${outputs.reused_run}.`);
+  console.log("Every job that was due passed, and every other job was skipped by path filtering or had already passed on the same files.");
 }

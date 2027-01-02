@@ -421,6 +421,8 @@ The `Release` workflow:
   neither waits nor can be skipped. When it fails it prints the command that makes the proof:
   `gh workflow run ci.yml --ref vX.Y.Z`. Mutation testing is not part of the release: it runs weekly and by hand and
   never gates a tag ([`coverage/mutation.md`](coverage/mutation.md)).
+- **`deluno-proof`**: the same for the scenarios with a real Deluno. A pull request with release notes runs them, and the merge
+  carries that pass to `main` when the files are the same, so a release prepared that way needs no extra run.
 
 - **`golden-path`**: for every tag, release candidates included, confirms Weir's scenario suite passed on the exact tagged
   commit (the newest commit status with the context `golden-path` is `success`) or on an earlier commit with the same

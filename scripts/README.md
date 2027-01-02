@@ -17,6 +17,7 @@ work, not rewritten for its own sake. Scripts are named in kebab-case.
 | Script | What it does |
 | --- | --- |
 | `ci-passed.mjs` | CI's single verdict: every job due for the change passed, every other job was skipped (`ci-passed.test.mjs`). |
+| `ci-due.mjs` | Which `ci.yml` jobs a change runs, and which a push to `main` leaves out because its pull request passed them on exactly the same files (`ci-due.test.mjs`, [`docs/ci-cost.md`](../docs/ci-cost.md)). |
 | `check-agent-docs.mjs` | Checks that the agent documentation map (`AGENTS.md` and its links) is valid. |
 | `check-github-action-pins.mjs` | Fails when a workflow uses an action that is not pinned to a full commit SHA. |
 | `check-workflow-hygiene.mjs` | Fails when a workflow has no top-level `permissions` block (or grants write there), a job has no `timeout-minutes`, or a test step has `continue-on-error: true`, so a failed test always fails the job and nothing runs it again; it also fails a workflow that a pull request triggers and that runs mutation testing or has a Windows job without a `needs.changes.outputs.run_*` path filter ([`docs/ci-cost.md`](../docs/ci-cost.md); `check-workflow-hygiene.test.mjs`). |
