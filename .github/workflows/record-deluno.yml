@@ -4,7 +4,7 @@
 # qBittorrent, with a recording proxy between Weir and Deluno. Each scenario keeps the conversation of its hand-off as a recording, written to the
 # artifact in the format of apps/server/tests/fixtures/recorded/deluno-side. To refresh the checked-in ones, run this by hand and copy the
 # artifact's recordings/<version>/real-*.json files to apps/server/tests/fixtures/recorded/deluno-side/<version>/ unchanged, then regenerate the
-# manifest with `node scripts/check-recorded-manifest.mjs --write`.
+# manifest with `node scripts/check-recorded-manifest.mjs --write --root apps/server/tests/fixtures/recorded/deluno-side`.
 #
 # Weekly it is also the drift check: it records against the Deluno pinned in scripts/scenarios-ci/images.json and against the newest Deluno
 # release, and fails when the kinds of exchange differ from the checked-in ones (scripts/compare-deluno-recordings.mjs). A failure on the pinned

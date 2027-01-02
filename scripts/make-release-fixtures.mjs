@@ -210,11 +210,10 @@ export function session(executable, scratch, execute = run) {
     WEIR_FIXTURE_DATABASE_OUT: raw,
     WEIR_FIXTURE_BACKUP_OUT: bundle,
   };
-  execute(
-    "dotnet",
-    ["test", path.join(repositoryRoot, "apps", "server", "tests", "Weir.Contract.Tests"), "-m:4", "--filter", "FullyQualifiedName~ReleaseFixtureSession"],
-    { env },
-  );
+  // From the server's folder, where global.json pins the SDK. From anywhere else the newest SDK on the machine builds the suite, and its
+  // newer analyzers can refuse code the pinned one accepts.
+  const server = path.join(repositoryRoot, "apps", "server");
+  execute("dotnet", ["test", path.join(server, "tests", "Weir.Contract.Tests"), "-m:4", "--filter", "FullyQualifiedName~ReleaseFixtureSession"], { env, cwd: server });
   if (!existsSync(raw) || !existsSync(bundle)) throw new Error("The session left no database or backup; it was skipped or failed.");
   return { raw, bundle };
 }

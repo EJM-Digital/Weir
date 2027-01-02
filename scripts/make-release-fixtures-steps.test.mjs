@@ -79,7 +79,7 @@ test("the session runs the contract suite's fixture session against the program 
   scratchFolder((scratch) => {
     const asked = [];
     const execute = (program, args, options) => {
-      asked.push({ program, args, env: options.env });
+      asked.push({ program, args, env: options.env, cwd: options.cwd });
       mkdirSync(path.join(scratch, "session"), { recursive: true });
       writeFileSync(options.env.WEIR_FIXTURE_DATABASE_OUT, "database");
       writeFileSync(options.env.WEIR_FIXTURE_BACKUP_OUT, "{}");
@@ -92,6 +92,7 @@ test("the session runs the contract suite's fixture session against the program 
     assert.equal(asked[0].program, "dotnet");
     assert.ok(asked[0].args.includes("FullyQualifiedName~ReleaseFixtureSession"));
     assert.equal(asked[0].env.WEIR_CONTRACT_SERVER, "/release/Weir");
+    assert.ok(existsSync(path.join(asked[0].cwd, "global.json")), "dotnet runs where the SDK is pinned");
     assert.ok(existsSync(made.raw));
   }));
 

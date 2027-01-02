@@ -105,7 +105,7 @@ export function problems(sets, folders, released, repository) {
   const behind = releasesBehind(newest.version, repository, released);
   if (behind > MAX_RELEASES_BEHIND) {
     found.push(
-      `The newest recordings of Weir (${newest.folder}) were made against ${newest.version.version}, and the repository is at ${repository.version}, ${behind} releases later (at most ${MAX_RELEASES_BEHIND} is allowed). Record against the current build on the golden VM with Deluno's recording script, copy the new set in, and add its "weirVersion" to weir-builds-recorded.json (docs/release.md).`,
+      `The newest recordings of Weir (${newest.folder}) were made against ${newest.version.version}, and the repository is at ${repository.version}, ${behind} releases later (at most ${MAX_RELEASES_BEHIND} is allowed). Record against the current build with the record-deluno.yml workflow, copy the new set in, and set its "weirVersion" to weir-builds-recorded.json (docs/release.md).`,
     );
   }
   return found;

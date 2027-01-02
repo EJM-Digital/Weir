@@ -2,7 +2,7 @@
   "app": "deluno",
   "version": "1.0.0-rc.30.35",
   "state": "real-tv-episode",
-  "recordedAt": "2026-11-07T01:12:47.177Z",
+  "recordedAt": "2027-01-02T05:38:33.174Z",
   "note": "One episode of a show in a qBittorrent release folder, handed to Weir by a real Deluno and cleaned in Weir's TV workflow: the hand-off, Deluno's questions about it, Weir's report and the outcome, as the proxy between them saw it.",
   "exchanges": [
     {
@@ -10,18 +10,18 @@
         "method": "POST",
         "path": "/api/v1/intake/webhook/deluno",
         "headers": {
-          "idempotency-key": "01a1b38496b975c696d4b998f5f99581:1794013173432",
+          "idempotency-key": "01a2d4dc0e3c7aab9078a0d925be3db8:1798867521084",
           "x-webhook-secret": "<scrubbed>",
           "content-type": "application/json; charset=utf-8"
         },
         "body": {
           "eventType": "deluno.processor-handoff",
-          "handoffId": "01a1b38496b975c696d4b998f5f99581",
-          "libraryId": "01a1b383b4aa7574b5f4bab161ba6592",
+          "handoffId": "01a2d4dc0e3c7aab9078a0d925be3db8",
+          "libraryId": "01a2d4db2c90710a915c2c2b4fe280e0",
           "mediaType": "tv",
           "sourcePath": "/downloads/completed/TV/ScnShow.S01E01.1080p.WEB-DL.x264-WEIR",
           "releaseName": "ScnShow.S01E01.1080p.WEB-DL.x264-WEIR",
-          "queueItemId": "1976cde71a309646d5da704d570ca521c07bccb7",
+          "queueItemId": "260b0f27ee137ef26ad8b5f5a59c26d33cba13e6",
           "callbackPath": "/api/integrations/processors/events",
           "title": "ScnShow",
           "year": 2020,
@@ -53,10 +53,10 @@
           "content-type": "application/json"
         },
         "body": {
-          "handoffId": "01a1b38496b975c696d4b998f5f99581",
+          "handoffId": "01a2d4dc0e3c7aab9078a0d925be3db8",
           "status": "completed",
           "processorName": "Weir",
-          "libraryId": "01a1b383b4aa7574b5f4bab161ba6592",
+          "libraryId": "01a2d4db2c90710a915c2c2b4fe280e0",
           "releaseName": "ScnShow.S01E01.1080p.WEB-DL.x264-WEIR",
           "outputPath": "/weir/Ready/TV/ScnShow.S01E01.1080p.WEB-DL.x264-WEIR/ScnShow.S01E01.1080p.WEB-DL.x264-WEIR.mkv",
           "message": "Removed 2 audio tracks and 2 subtitle tracks.",
@@ -72,23 +72,23 @@
         },
         "body": {
           "status": "completed",
-          "handoffId": "01a1b38496b975c696d4b998f5f99581",
-          "activityId": "01a1b384d67d7c14840c84336ba40c46",
-          "importJobId": "01a1b384d6807b1486556d4a09e8584e"
+          "handoffId": "01a2d4dc0e3c7aab9078a0d925be3db8",
+          "activityId": "01a2d4dc4ded7dd1828c0c9e86d2189d",
+          "importJobId": "01a2d4dc4def754f800316e4a4b12225"
         }
       }
     },
     {
       "request": {
         "method": "POST",
-        "path": "/api/v1/intake/handoffs/deluno/01a1b38496b975c696d4b998f5f99581/outcome",
+        "path": "/api/v1/intake/handoffs/deluno/01a2d4dc0e3c7aab9078a0d925be3db8/outcome",
         "headers": {
           "x-webhook-secret": "<scrubbed>",
           "content-type": "application/json; charset=utf-8"
         },
         "body": {
           "outcome": "not-imported",
-          "occurredUtc": "2026-11-07T01:01:22.4123152+00:00",
+          "occurredUtc": "2027-01-02T05:27:11.034648+00:00",
           "importedPath": null,
           "reason": "The TV filename could not be matched to a catalogued episode. Deluno left it unmatched instead of inventing an episode identity."
         }
@@ -99,7 +99,7 @@
           "content-type": "application/json"
         },
         "body": {
-          "handoffId": "01a1b38496b975c696d4b998f5f99581",
+          "handoffId": "01a2d4dc0e3c7aab9078a0d925be3db8",
           "outcome": "not-imported",
           "released": false,
           "message": "Weir recorded that the file will not be imported, and kept its copy."

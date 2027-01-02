@@ -101,10 +101,10 @@ test("the checked-in recordings are all listed", () => {
 });
 
 test("the release gate passes the tag, and a tag two releases past the newest recording is refused", () => {
-  const stale = run("--version", "v1.0.0-rc.30");
+  const stale = run("--version", "v99.0.0");
   assert.equal(stale.status, 1);
   assert.match(stale.stderr, /The recordings of Weir are too old/);
-  assert.match(stale.stderr, /1\.0\.0-rc\.30/);
+  assert.match(stale.stderr, /99\.0\.0/);
   assert.equal(run("--version", "not-a-version").status, 1);
   assert.equal(run("--version").status, 2);
 });

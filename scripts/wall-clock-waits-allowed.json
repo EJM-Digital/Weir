@@ -56,6 +56,12 @@
       "reason": "Retry between two /health requests while the published server starts; ends at the first answer and gives up at 30 seconds."
     },
     {
+      "file": "scripts/scenarios/Invoke-InstallerCheck.ps1",
+      "kind": "sleep",
+      "count": 3,
+      "reason": "The three waits of the host that drives the VM: between tries while the VM answers (5 minutes at most), between tries to remove Weir's folders (60 seconds at most), and between looks at a running round, which the phase's own timeout ends."
+    },
+    {
       "file": "scripts/scenarios/Invoke-WeirScenarios.ps1",
       "kind": "sleep",
       "count": 2,

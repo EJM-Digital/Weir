@@ -2,7 +2,7 @@
   "app": "deluno",
   "version": "1.0.0-rc.30.35",
   "state": "real-season-pack",
-  "recordedAt": "2026-11-07T01:12:47.177Z",
+  "recordedAt": "2027-01-02T05:38:33.174Z",
   "note": "A season pack of two episodes in a qBittorrent release folder, handed to Weir by a real Deluno and cleaned in Weir's TV workflow: the hand-off, Deluno's questions about it, Weir's one report for the pack and the outcome, as the proxy between them saw it.",
   "exchanges": [
     {
@@ -10,18 +10,18 @@
         "method": "POST",
         "path": "/api/v1/intake/webhook/deluno",
         "headers": {
-          "idempotency-key": "01a1b385821c784eae0564c3787b24dd:1794013233692",
+          "idempotency-key": "01a2d4dcf9a17d1082f0ae358478ea5f:1798867581345",
           "x-webhook-secret": "<scrubbed>",
           "content-type": "application/json; charset=utf-8"
         },
         "body": {
           "eventType": "deluno.processor-handoff",
-          "handoffId": "01a1b385821c784eae0564c3787b24dd",
-          "libraryId": "01a1b383b4aa7574b5f4bab161ba6592",
+          "handoffId": "01a2d4dcf9a17d1082f0ae358478ea5f",
+          "libraryId": "01a2d4db2c90710a915c2c2b4fe280e0",
           "mediaType": "tv",
           "sourcePath": "/downloads/completed/TV/ScnPack.S01.1080p.WEB-DL.x264-WEIR",
           "releaseName": "ScnPack.S01.1080p.WEB-DL.x264-WEIR",
-          "queueItemId": "237ca11357fb0b0e0b7f2cf71afb2a9911d77107",
+          "queueItemId": "cb47bd134dc7aef10880be8fd1e01b681d72da47",
           "callbackPath": "/api/integrations/processors/events",
           "title": "ScnPack",
           "year": 2020,
@@ -54,10 +54,10 @@
           "content-type": "application/json"
         },
         "body": {
-          "handoffId": "01a1b385821c784eae0564c3787b24dd",
+          "handoffId": "01a2d4dcf9a17d1082f0ae358478ea5f",
           "status": "completed",
           "processorName": "Weir",
-          "libraryId": "01a1b383b4aa7574b5f4bab161ba6592",
+          "libraryId": "01a2d4db2c90710a915c2c2b4fe280e0",
           "releaseName": "ScnPack.S01.1080p.WEB-DL.x264-WEIR",
           "outputPath": "/weir/Ready/TV/ScnPack.S01.1080p.WEB-DL.x264-WEIR",
           "message": "Weir finished 2 files, ready to import from the output folder.",
@@ -74,23 +74,23 @@
         },
         "body": {
           "status": "completed",
-          "handoffId": "01a1b385821c784eae0564c3787b24dd",
-          "activityId": "01a1b38600037dde9527743bb76108b0",
-          "importJobId": "01a1b38600097b73a7d59cb26453ca9d"
+          "handoffId": "01a2d4dcf9a17d1082f0ae358478ea5f",
+          "activityId": "01a2d4dd779c7bc8b701ede38c5718c5",
+          "importJobId": "01a2d4dd779f7393b80cd2dc557bcd81"
         }
       }
     },
     {
       "request": {
         "method": "POST",
-        "path": "/api/v1/intake/handoffs/deluno/01a1b385821c784eae0564c3787b24dd/outcome",
+        "path": "/api/v1/intake/handoffs/deluno/01a2d4dcf9a17d1082f0ae358478ea5f/outcome",
         "headers": {
           "x-webhook-secret": "<scrubbed>",
           "content-type": "application/json; charset=utf-8"
         },
         "body": {
           "outcome": "not-imported",
-          "occurredUtc": "2026-11-07T01:02:39.6543326+00:00",
+          "occurredUtc": "2027-01-02T05:28:27.358905+00:00",
           "importedPath": null,
           "reason": "Season-pack import is blocked: No file in this pack resolves to one or more canonical episodes in this show."
         }
@@ -101,7 +101,7 @@
           "content-type": "application/json"
         },
         "body": {
-          "handoffId": "01a1b385821c784eae0564c3787b24dd",
+          "handoffId": "01a2d4dcf9a17d1082f0ae358478ea5f",
           "outcome": "not-imported",
           "released": false,
           "message": "Weir recorded that the file will not be imported, and kept its copy."

@@ -1237,3 +1237,12 @@ test("setup calls after a restore retry a dropped PowerShell Direct link and not
   assert.match(source, /function Copy-ToVm[\s\S]*?Invoke-WithPsDirectRetry "Copy [\s\S]*?Hash mismatch/);
   assert.match(source, /\$started = Invoke-WithPsDirectRetry 'Start the scenario task in the VM'/);
 });
+
+test("the installer check runs every Update and Fresh scenario and wipes only a marked VM", () => {
+  const source = readFileSync(join(scenarios, "Invoke-InstallerCheck.ps1"), "utf8");
+  assert.match(source, /Where-Object Phase -eq 'Update'/);
+  assert.match(source, /Where-Object Phase -eq 'Fresh' \|/);
+  const clear = source.slice(source.indexOf("function Clear-WeirInVm"));
+  const guard = clear.indexOf("if (-not (Test-Path 'C:\\weir-installer-check-vm.txt')) { throw");
+  assert.ok(guard > 0 && guard < clear.indexOf("Stop-Process") && guard < clear.indexOf("Remove-Item"), "the marker file is asked for before anything is stopped or removed");
+});

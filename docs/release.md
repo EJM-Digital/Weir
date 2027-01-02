@@ -48,9 +48,13 @@ never changes. Cutting a release is:
 
    Deluno's recordings of its talk with Weir must be of a Weir at most one release behind the one being released:
    `node scripts/check-recorded-freshness.mjs` reads the newest line of `CHANGELOG.md` (the release's, once this PR has added it),
-   and the release's `validate` job runs it again with the tag. When it fails, ask Deluno to record against the current build on the
-   golden VM with its recording script, copy the new set in as `apps/server/tests/fixtures/recorded/deluno-side/README.md` describes, add
-   the build to `apps/server/tests/fixtures/recorded/weir-builds-recorded.json`, and replay it, before the tag.
+   and the release's `validate` job runs it again with the tag. When it fails, run **Record Deluno and Weir** on GitHub
+   (`gh workflow run record-deluno.yml --ref main -f images=pinned -f compare=true`, about 25 minutes), copy the artifact's
+   `real-*.json` in as `apps/server/tests/fixtures/recorded/deluno-side/README.md` describes, run `node scripts/check-recorded-manifest.mjs --write --root apps/server/tests/fixtures/recorded/deluno-side`, and
+   set the build in `apps/server/tests/fixtures/recorded/weir-builds-recorded.json`. The same goes for the databases and backups of published
+   releases: `node scripts/check-release-fixtures.mjs` says which are missing, and **Release fixtures** makes them
+   (`gh workflow run release-fixtures.yml --ref main -f versions="<the last release>"`). Start both as soon as a release is out,
+   so that the next one does not wait for them.
 3. For every tag, release candidates included, make sure Weir's scenario suite has passed on that exact commit or on an
    earlier one whose shipped files are the same ([Proof before tagging](#proof-before-tagging)), and record the pass.
    The release refuses to publish without it. There is no pass-through for a release candidate and no waiver
@@ -78,21 +82,44 @@ never changes. Cutting a release is:
 ### Proof before tagging
 
 Green tests have shipped bugs that only showed when the product was used (a pause that did not pause, seeding
-originals deleted, a file cleaned twice). So before a tag is made, the exact commit is installed on a clean machine
-and used the way a person uses it, and the release will not publish unless that run is on record. Decided by the owner,
-7 Oct 2026 (#903; Deluno's half is Deluno#1158, and the mechanism is the same in both).
+originals deleted, a file cleaned twice). So a release is proven before its tag, release candidates included, and nothing is published
+without the proof (the owner, 7 and 11 Oct 2026, #903 and #954). Since 2 Jan 2027 the proof is two things:
 
-On 11 Oct 2026 the owner made it stricter (#954, after nine rounds of release, prove, find and re-release): **a release
-is proven before its tag, with no waivers.** That holds for every `v*` tag, release candidates included. The
-pass-through for release candidates (#907) is gone: a `v1.0.0-rc.4` tag on a commit with no passing record fails the
-`golden-path` job and publishes nothing. The proof is automated, so it costs minutes rather than a session: Weir's scenario
-suite, run on the golden VM on the exact commit.
+1. **GitHub's own tests, on the same code.** Every scenario of the suite runs in CI, on Linux with a real Deluno and real download clients and
+   on Windows with the real installer, tray and disks ([where each one runs](exec-plans/active/PLAN-SCENARIOS-IN-CI.md)). The release's `ci-passed`,
+   `windows-proof` and `deluno-proof` jobs each refuse a tag without a passing run.
+2. **The installer check, on the exact build.** `scripts/scenarios/Invoke-InstallerCheck.ps1` takes the installer that carries the release's version
+   and uses it on a clean Windows VM on the releaser's own PC: installed over the newest published release, then installed alone. It records the
+   result as the `golden-path` commit status, and the release's `golden-path` job refuses a tag without a passing one.
 
-**One exception: 1.0.0** (the owner, 2 Jan 2027). It is released without a scenario-suite run. It was tested instead on the owner's own server
-(installed over rc.28, a real film followed from download to library) and with a fresh install and an update in a Windows VM, and CI's
-own jobs, the Windows ones included, are still required. The gate names that version in `OWNER_DECISIONS`
-(`scripts/verify-golden-path-for-release.mjs`), says in its log that the suite was not run, and refuses if a run was made and failed.
-Every other version needs its run.
+**What changed on 2 Jan 2027 (the owner).** Until then the `golden-path` status came from the whole suite on the golden VM, with Deluno installed
+beside Weir, about 3 hours on a machine of its own. Every one of those scenarios had moved into CI, so the owner decided that CI plus the installer check is enough for
+every release. What is given up: no run has Deluno and Weir installed side by side on one Windows machine any more. Deluno's
+own suite still does that for Deluno's releases. The full suite still works and its pass still counts ([below](#the-scenario-suite)). 1.0.0 went out without either
+run, by the owner's decision, and the gate names it in `OWNER_DECISIONS`.
+
+#### The installer check
+
+| Round | What happens | Scenarios |
+| --- | --- | --- |
+| Update | Weir is removed from the VM, the newest published release is installed and used, and the build under test is installed over it while it runs | `update-over-installed-weir` |
+| Fresh | Weir and its data are removed again, and the build under test is installed alone | `fresh-install`, `first-visit-account`, `weir-only-film`, `process-again`, `pause-resume`, `deleted-queued-file`, `update-requests` |
+
+They are the suite's own scenarios, unchanged, each with its log check; the table [below](#the-scenario-suite) says what each proves.
+
+Once, set a VM up: Windows with Microsoft Edge and internet access, an administrator who is signed in to the desktop, a file `C:\weir-installer-check-vm.txt` inside it (the check
+wipes Weir from the VM and touches nothing without that file), and the administrator's credential saved on the host with
+`Get-Credential | Export-Clixml <file>`. Then, for each release, from an elevated PowerShell on the Hyper-V host, with the build from
+step 1 below:
+
+```powershell
+./scripts/scenarios/Invoke-InstallerCheck.ps1 -VmName <vm> -CredentialFile <file> `
+  -InstallerPath .\weir-build\Weir-win-Setup.exe -PreviousInstallerPath <the newest release's Weir-win-Setup.exe> `
+  -Version 1.0.1 -CommitSha <the 40-character SHA that will be tagged>
+```
+
+It takes a few minutes. All eight passed: `golden-path` is set to `success`, with a description such as `Installer check passed: 8 of 8, 1.0.1+abc1234`. Anything else
+sets `failure`, which withdraws an earlier pass. The record, with each scenario's evidence and Weir's logs, is kept in `artifacts/installer-check-<version>-<short sha>/`.
 
 #### A pass carries over
 
@@ -105,7 +132,7 @@ or test-only CI files is the same build and does not need the run again. All of 
 - No file that ships differs between X and Y. `scripts/release/shipped-paths.mjs` is the one rule, used by the release's
   `golden-path` job and by the pre-tag check above. A shipped file that changed and changed back is not a difference.
 - The pass was run for the version being tagged: its status description ends in `<version>+<short sha>`, as
-  `Invoke-WeirScenarios.ps1` writes it, and the version must be the tag's. Weir takes its version from the tag when it
+  `Invoke-InstallerCheck.ps1` and `Invoke-WeirScenarios.ps1` write it, and the version must be the tag's. Weir takes its version from the tag when it
   builds, so a pass run as `1.0.0-rc.18` does not cover a `1.0.0-rc.28` build. A change to
   `apps/server/Directory.Build.props`, where the version placeholder and every build rule live, is a shipped change too.
 
@@ -138,6 +165,8 @@ stopped at), the failed or other-version pass it found, or that history is missi
 full history for this (`fetch-depth: 0`), and `check-release-workflow-gates.mjs` keeps it that way.
 
 #### The scenario suite
+
+The full run on the golden VM. Since 2 Jan 2027 a release does not need it; its pass counts as the `golden-path` status just as the installer check's does.
 
 `scripts/scenarios/Invoke-WeirScenarios.ps1` is the same shape as Deluno's `Invoke-GoldenPath.ps1` (PowerShell remoting to
 the Hyper-V host, PowerShell Direct into the VM, the same two credential files), so the Deluno session runs both suites in
@@ -316,7 +345,7 @@ root cause is found (the owner, 11 Oct 2026), and a failure is fixed with a test
   `apps/server/Directory.Build.props`. Either way the artifact's name and its run's `headSha` tie it to the
   commit, and it is never published.
 
-**2. Run it on the golden VM.** The scenario suite above runs on the Hyper-V Windows VM around Deluno's suite, with this
+**2. Run the installer check on it** ([above](#the-installer-check)). The full suite can be run instead: it runs on the Hyper-V Windows VM around Deluno's suite, with this
 build's `Weir-win-Setup.exe` made from the commit being tagged: first the build is installed over the Weir Deluno's picker
 installed (before Deluno's suite sends any film), then, once Deluno's suite has made its hand-offs, the Deluno scenarios run on
 the VM as it was left, then (after the saved clean checkpoint is restored) the scenarios on the clean machine. It runs unattended.
@@ -324,11 +353,11 @@ The rig stays the long-running real-data box and is not the golden path.
 
 **3. The checklist.** [golden-path.md](golden-path.md) is the shared checklist for both products, the same word for word
 in Deluno, and the Deluno session still works through it on the same VM for Deluno's own gate. The scenarios automate
-the Weir lines of it (the real path through Weir, pause and repeats, Logs); what gates a Weir tag is the scenario record, not a
+the Weir lines of it (the real path through Weir, pause and repeats, Logs); what gates a Weir tag is the recorded run, not a
 ticked list.
 
-**4. Record the result.** A full pass sets a commit status named `golden-path` on the full SHA, as
-`Invoke-WeirScenarios.ps1` does at the end of the run, with a link to the evidence:
+**4. Record the result.** A pass sets a commit status named `golden-path` on the full SHA, as
+`Invoke-InstallerCheck.ps1` and `Invoke-WeirScenarios.ps1` do at the end of the run. What the full suite sets:
 
 ```bash
 gh api repos/EJM-Digital/Weir/statuses/<full sha> \
@@ -348,7 +377,7 @@ passes only when the tagged commit's newest `golden-path` status is `success` or
 commit's pass counts for it ([A pass carries over](#a-pass-carries-over)), for a release candidate exactly as for a
 stable release. It does not wait, and nothing can skip it (`scripts/check-release-workflow-gates.mjs` refuses an `if:` on it).
 Without one the release stops there, before anything is published, with: "This commit has no passing golden-path run. Run
-Weir's scenario suite on this exact build (see docs/release.md), then re-run the release." Record the result, then re-run the
+Weir's installer check on this exact build (see docs/release.md), then re-run the release." Record the result, then re-run the
 release's failed jobs.
 
 ### Cutting a release candidate

@@ -5,8 +5,8 @@
 #
 #   ci-passed         ci.yml's ci-passed job already passed on this exact commit
 #                     (scripts/verify-ci-for-release.mjs), so the release does not repeat CI's tests.
-#   golden-path       for every tag, release candidates included, Weir's scenario suite already passed on this exact
-#                     commit: a `golden-path` commit status of `success` on it
+#   golden-path       for every tag, release candidates included, this exact build's installer already passed the installer
+#                     check on a clean Windows VM: a `golden-path` commit status of `success` on the commit
 #                     (scripts/verify-golden-path-for-release.mjs, docs/release.md). Nothing skips it.
 #   windows-proof     the Windows legs of the contract suite and the Windows scenario shards, which a pull request runs only
 #                     when it touches Windows code, passed in ci.yml on this commit or an earlier one with the same shipped
@@ -76,8 +76,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/verify-ci-for-release.mjs
 
-  # Does not wait either: for every tag, a release candidate too, Weir's scenario suite is run on this commit's own
-  # build on the golden VM before the tag is made, and the run recorded the result as a commit status. A tag made
+  # Does not wait either: for every tag, a release candidate too, this commit's own installer is used on a clean Windows
+  # VM before the tag is made (scripts/scenarios/Invoke-InstallerCheck.ps1), and the run recorded the result as a commit status. A tag made
   # without a passing one fails at once, saying what to run. There is no pass-through and no waiver (#954;
   # docs/release.md, "Proof before tagging", which also names the one exception, 1.0.0). The pass may be an earlier commit's when no file that ships changed since
   # (scripts/release/shipped-paths.mjs), which is why this checkout holds the full history. The job has no `if:` and
@@ -276,7 +276,7 @@ jobs:
           fi
 
       # Deluno's recordings of its talk with Weir must be of a build at most one release behind this tag (#979), so a
-      # tag is never cut on recordings of a much older Weir. Record again on the golden VM first (docs/release.md).
+      # tag is never cut on recordings of a much older Weir. Record again first with record-deluno.yml (docs/release.md).
       - name: Recordings of Weir are recent enough for this tag
         run: node scripts/check-recorded-freshness.mjs --version "$TAG"
 

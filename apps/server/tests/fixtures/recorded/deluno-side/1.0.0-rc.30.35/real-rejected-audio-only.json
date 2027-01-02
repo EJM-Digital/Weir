@@ -2,7 +2,7 @@
   "app": "deluno",
   "version": "1.0.0-rc.30.35",
   "state": "real-rejected-audio-only",
-  "recordedAt": "2026-11-07T01:12:47.177Z",
+  "recordedAt": "2027-01-02T05:38:33.174Z",
   "note": "A release whose film has sound and no picture, handed to Weir by a real Deluno in a workflow set to reject: Weir reports it rejected and leaves the download; Deluno refuses the release. The hand-off, Deluno's questions about it, Weir's report and Deluno's reply, as the proxy between them saw it.",
   "exchanges": [
     {
@@ -10,18 +10,18 @@
         "method": "POST",
         "path": "/api/v1/intake/webhook/deluno",
         "headers": {
-          "idempotency-key": "01a1b381d58b7bdd8739fab2e0917b01:1794012992907",
+          "idempotency-key": "01a2d4da377474e4bc86227feb32513c:1798867400564",
           "x-webhook-secret": "<scrubbed>",
           "content-type": "application/json; charset=utf-8"
         },
         "body": {
           "eventType": "deluno.processor-handoff",
-          "handoffId": "01a1b381d58b7bdd8739fab2e0917b01",
-          "libraryId": "01a1b37e32b37cd29e21c69d7a027d5e",
+          "handoffId": "01a2d4da377474e4bc86227feb32513c",
+          "libraryId": "01a2d4d5a7057177b0650f31db946320",
           "mediaType": "movies",
           "sourcePath": "/downloads/completed/Movies/ScnReject.2020.1080p.WEB-DL.x264-WEIR",
           "releaseName": "ScnReject.2020.1080p.WEB-DL.x264-WEIR",
-          "queueItemId": "314faba15b15a38cc30b98e36dac3116b8808c9c",
+          "queueItemId": "81d58c0168bdf175151ba3d057fb136e34eeefd9",
           "callbackPath": "/api/integrations/processors/events",
           "title": "ScnReject",
           "year": 2020,
@@ -53,10 +53,10 @@
           "content-type": "application/json"
         },
         "body": {
-          "handoffId": "01a1b381d58b7bdd8739fab2e0917b01",
+          "handoffId": "01a2d4da377474e4bc86227feb32513c",
           "status": "failed",
           "processorName": "Weir",
-          "libraryId": "01a1b37e32b37cd29e21c69d7a027d5e",
+          "libraryId": "01a2d4d5a7057177b0650f31db946320",
           "releaseName": "ScnReject.2020.1080p.WEB-DL.x264-WEIR",
           "message": "Weir only processes movie and TV files that contain a video stream. This file contains no video, so it was rejected before any output was written.",
           "disposition": "rejected",
@@ -72,10 +72,10 @@
         },
         "body": {
           "status": "rejected",
-          "handoffId": "01a1b381d58b7bdd8739fab2e0917b01",
-          "activityId": "01a1b382aeee7d3f8a30e9bc3669f0cd",
-          "blockedReleaseId": "683a95466dd548098a95a0c920156f2c",
-          "searchJobId": "01a1b382aee976de95d7c25534104cb2"
+          "handoffId": "01a2d4da377474e4bc86227feb32513c",
+          "activityId": "01a2d4da61057d1b981a68cca5e4448c",
+          "blockedReleaseId": "0a302259ca1d47ba91071bac62adc8ab",
+          "searchJobId": "01a2d4da61017f14b9e4a2e07e50ee37"
         }
       }
     }
