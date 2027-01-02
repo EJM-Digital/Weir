@@ -296,6 +296,26 @@ public sealed class JobServicesTests : IDisposable
     }
 
     [Fact]
+    public async Task A_cleanup_a_worker_finishes_the_moment_it_is_queued_is_still_recorded()
+    {
+        using var time = new LoopWatchingTime();
+        var registry = new JobHandlerRegistry([new DelegateHandler(PeriodicJobKinds.WorkTempStaleSweep, _ => { })]);
+        var tasks = new PeriodicTaskRegistry(time);
+        var iterationComplete = new SemaphoreSlim(0);
+        var service = new PeriodicEnqueueService(
+            [new FinishedAtOnceEnqueuer(tasks)], registry, time, NullLogger<PeriodicEnqueueService>.Instance, new PeriodicEnqueueClock(),
+            TimeSpan.FromMinutes(1), () => iterationComplete.Release(), tasks);
+
+        await service.StartAsync(CancellationToken.None);
+        await WaitForIterationAsync(iterationComplete);
+        await service.StopAsync(CancellationToken.None);
+
+        var listed = Assert.Single(tasks.Snapshot());
+        Assert.True(listed.LastOk);
+        Assert.Equal((time.GetUtcNow(), time.GetUtcNow() + TimeSpan.FromHours(1)), (listed.LastRunAt, listed.NextRunAt));
+    }
+
+    [Fact]
     public async Task A_clock_advanced_while_the_loop_is_still_on_its_way_to_waiting_is_not_lost()
     {
         using var time = new LoopWatchingTime();
@@ -470,6 +490,25 @@ public sealed class JobServicesTests : IDisposable
         public Task<bool> IsEnabledAsync(CancellationToken cancellationToken) => throw new InvalidOperationException("the settings table is unreadable");
 
         public Task EnqueueOnceAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    /// <summary>Queues a cleanup that a worker has already run by the time queueing it returns.</summary>
+    private sealed class FinishedAtOnceEnqueuer(PeriodicTaskRegistry tasks) : IPeriodicEnqueuer
+    {
+        public string Name => "finished at once";
+
+        public string JobKind => PeriodicJobKinds.WorkTempStaleSweep;
+
+        public TimeSpan Interval => TimeSpan.FromHours(1);
+
+        public Task<bool> IsEnabledAsync(CancellationToken cancellationToken) => Task.FromResult(true);
+
+        public Task EnqueueOnceAsync(CancellationToken cancellationToken)
+        {
+            tasks.Begin(ScheduledJobTasks.LeftoverFiles.Key);
+            tasks.End(ScheduledJobTasks.LeftoverFiles.Key, ok: true, error: null);
+            return Task.CompletedTask;
+        }
     }
 
     private sealed class FlakyEnqueuer : IPeriodicEnqueuer

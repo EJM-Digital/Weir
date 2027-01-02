@@ -242,6 +242,38 @@ public sealed class ProcessingWatchedFolderScanDispatchScheduleTaskTests
     }
 
     [Fact]
+    public async Task A_scan_is_on_the_task_list_before_it_is_queued_so_a_quick_one_is_still_recorded()
+    {
+        using var store = new StoreFixture(("WEIR_CREDENTIALS_SECRET", "schedule-task-tests-secret-9"));
+        var watched = store.Home.Join("watch");
+        var output = store.Home.Join("out");
+        Directory.CreateDirectory(watched);
+        Directory.CreateDirectory(output);
+        var libraryId = await CreateLibraryAsync(store, watched, output);
+        await SetMovieScheduleEnabledAsync(store, enabled: true);
+        var tasks = new PeriodicTaskRegistry(store.Clock);
+        var listedWhenQueued = new List<bool>();
+        var queue = new ObservedQueue(() => listedWhenQueued.Add(tasks.Snapshot().Any(task => task.Key == ScheduledJobTasks.ScanKey(libraryId))));
+        var task = new ProcessingWatchedFolderScanDispatchScheduleTask(
+            store.Database, store.Options, new ProcessingJobStore(store.Database, store.Clock, queue), OperatorSettings, Libraries, store.Clock,
+            NullLogger<ProcessingWatchedFolderScanDispatchScheduleTask>.Instance, tasks: tasks);
+
+        await task.RunOnceAsync(CancellationToken.None);
+
+        Assert.Equal([true], listedWhenQueued);
+    }
+
+    /// <summary>Looks at the moment a job is queued: the queue reports its depth as it writes the job.</summary>
+    private sealed class ObservedQueue(Action onQueued) : IJobQueueMetrics
+    {
+        public void RecordJobEvent(string moduleName, string jobEvent)
+        {
+        }
+
+        public void SetQueueDepth(string moduleName, int depth) => onQueued();
+    }
+
+    [Fact]
     public async Task A_workflow_whose_periodic_scans_are_switched_off_leaves_the_task_list()
     {
         using var store = new StoreFixture(("WEIR_CREDENTIALS_SECRET", "schedule-task-tests-secret-8"));

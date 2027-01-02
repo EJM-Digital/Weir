@@ -149,6 +149,9 @@ public sealed class ProcessingWatchedFolderScanDispatchScheduleTask : IPeriodicT
                 SayRunsWereMissed(library.Name, missed, due, now);
             }
 
+            // Listed before the scan is queued: a worker can finish it at once, and a run of an unlisted task is not recorded.
+            AnnounceNextScan(library, interval, now);
+
             TimeSpan nextDelay;
             try
             {
