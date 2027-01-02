@@ -5,6 +5,7 @@ import { Panel } from "../../../components/panels/panel";
 import { useConnections } from "../../../lib/connections/use-connections";
 import type { ProcessingLibrary } from "../../../lib/processing/libraries-api";
 import {
+  isSetUp,
   workflowBadgeLabel,
   workflowKindOf,
 } from "../../../lib/processing/workflow-kind";
@@ -97,6 +98,10 @@ export function HealthPanel({ workflows, workflowId }: HealthPanelProps) {
     "tools",
   ];
   const more = rowsLeftOut(units, fits);
+  const notSetUp = workflows.some(
+    (workflow) =>
+      !isSetUp(workflow) && (workflowId == null || workflow.id === workflowId),
+  );
   return (
     <Panel
       title="Health"
@@ -116,7 +121,7 @@ export function HealthPanel({ workflows, workflowId }: HealthPanelProps) {
         <Section title="Workflows">
           {health.workflows.length === 0 ? (
             <p className="mm-health__empty" data-fit="">
-              No workflow switched on.
+              {notSetUp ? "No folders set up yet." : "No workflow switched on."}
             </p>
           ) : (
             <ul className="mm-health__list">

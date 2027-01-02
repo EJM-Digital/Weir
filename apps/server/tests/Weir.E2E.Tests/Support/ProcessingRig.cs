@@ -128,6 +128,26 @@ public sealed partial class ProcessingRig : IAsyncDisposable
         Assert.True(settings.Status == HttpStatusCode.OK, settings.ToString());
     }
 
+    /// <summary>Gives the seeded TV workflow folders of its own; with <paramref name="watchedFolderGone"/> its watched folder is removed after, so Health says it needs a fix.</summary>
+    public async Task SetUpTvAsync(bool watchedFolderGone = false)
+    {
+        var watched = Directory.CreateDirectory(Path.Combine(_folders.Path, "tv-watched")).FullName;
+        var output = Directory.CreateDirectory(Path.Combine(_folders.Path, "tv-output")).FullName;
+        var libraries = $"{WeirClient.Api}/processing/libraries";
+        var listed = await _admin.GetAsync(libraries);
+        Assert.True(listed.Status == HttpStatusCode.OK, listed.ToString());
+        var tv = listed.Elements.Select(row => row!.AsObject()).First(row => (string?)row["media_type"] == "tv");
+        var body = LibraryBodies.Unchanged(tv);
+        body["watched_folder"] = watched;
+        body["output_folder"] = output;
+        var saved = await _admin.PutWithCsrfAsync($"{libraries}/{(long)tv["id"]!}", body);
+        Assert.True(saved.Status == HttpStatusCode.OK, saved.ToString());
+        if (watchedFolderGone)
+        {
+            Directory.Delete(watched, recursive: true);
+        }
+    }
+
     /// <summary>
     /// Deluno hands over a movie. Its pass stays under way, once a worker takes it, until <see cref="ReleasePass"/>. The hand-off
     /// is answered by the server before the file moves anywhere on screen.

@@ -67,6 +67,7 @@ public sealed class DashboardNarrowingTests(E2EServer server) : E2ETestBase(serv
         await using var rig = await StartBusyRigAsync();
         await rig.WithEvidenceAsync(async () =>
         {
+            await rig.SetUpTvAsync();
             var page = await OpenLiveAsync(rig);
             var tv = await WorkflowIdAsync(rig, "tv");
             var movies = await rig.MoviesWorkflowIdAsync();
@@ -132,7 +133,10 @@ public sealed class DashboardNarrowingTests(E2EServer server) : E2ETestBase(serv
             await Expect(page).ToHaveURLAsync(new Regex("[?&]work=library(&|$)"));
             await Expect(page.GetByTestId("live-working-count")).ToHaveTextAsync("0", new() { Timeout = PushMs });
             await Expect(page.GetByTestId("pipeline-board")).ToContainTextAsync("No library cleaning right now.");
-            await Expect(NeedsYouPanel.Of(page)).ToContainTextAsync("Nothing from library cleaning.");
+
+            // No file from library cleaning needs anyone. What is wrong with Weir itself stays, whatever the choice: here Movies' link to Deluno.
+            await Expect(NeedsYouPanel.Of(page).GetByRole(AriaRole.Listitem)).ToHaveCountAsync(1);
+            await Expect(NeedsYouPanel.Of(page)).ToContainTextAsync("Movies needs a fix");
             await Expect(page.GetByTestId("live-done-today")).ToHaveTextAsync("0", new() { Timeout = PushMs });
             await Expect(page.GetByRole(AriaRole.Region, new() { Name = "Today" })).Not.ToContainTextAsync("saved");
             await Expect(page.GetByRole(AriaRole.Region, new() { Name = "Next" })).ToContainTextAsync("No library cleaning is scheduled.");

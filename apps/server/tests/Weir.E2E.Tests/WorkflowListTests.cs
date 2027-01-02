@@ -214,10 +214,11 @@ public sealed class WorkflowListTests(E2EServer server) : E2ETestBase(server)
     [E2EFact]
     public async Task A_viewer_sees_the_workflows_with_no_Add_button_no_grips_and_Edit_Remove_and_On_switched_off()
     {
+        using var folders = new TemporaryFolder();
         using var admin = await AdminSession.OpenAsync(BaseUrl);
         var adminPage = await NewPageAsync();
         await Navigation.EnsureSignedInAsync(adminPage, BaseUrl);
-        var id = await CreateAsync(admin, "E2E For a viewer", "movie");
+        var id = await CreateAsync(admin, "E2E For a viewer", "movie", Directory.CreateDirectory(Path.Join(folders.Path, "viewer")).FullName, Directory.CreateDirectory(Path.Join(folders.Path, "viewer-out")).FullName);
         try
         {
             var page = await NewPageAsync();
@@ -249,7 +250,7 @@ public sealed class WorkflowListTests(E2EServer server) : E2ETestBase(server)
         var sharedFolder = Directory.CreateDirectory(Path.Join(folders.Path, "shared")).FullName;
         var first = await CreateAsync(admin, "E2E Switch first", "movie", sharedFolder, Directory.CreateDirectory(Path.Join(folders.Path, "first-out")).FullName);
         var second = await CreateAsync(admin, "E2E Switch second", "movie", Directory.CreateDirectory(Path.Join(folders.Path, "second")).FullName, Directory.CreateDirectory(Path.Join(folders.Path, "second-out")).FullName);
-        var third = await CreateAsync(admin, "E2E Switch third", "movie");
+        var third = await CreateAsync(admin, "E2E Switch third", "movie", Directory.CreateDirectory(Path.Join(folders.Path, "third")).FullName, Directory.CreateDirectory(Path.Join(folders.Path, "third-out")).FullName);
         try
         {
             // The second workflow ends up watching the first one's folder, as a media manager's sync can leave it.
