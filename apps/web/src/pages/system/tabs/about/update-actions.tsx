@@ -6,6 +6,7 @@ import {
   useApplyUpdateMutation,
   useCheckUpdateMutation,
   useDownloadUpdateMutation,
+  useUpdateSettingsQuery,
   useUpdateStateQuery,
 } from "../../../../lib/settings/queries";
 import type {
@@ -56,12 +57,21 @@ function versionSuffix(state: UpdateStateOut): string {
   return state.pending_version ? ` — v${state.pending_version}` : "";
 }
 
-/** What the tray is doing about the update, when that is more than the buttons say. */
+const INSTALLS_WHEN_IDLE =
+  "installs it and restarts once it has been idle for 5 minutes";
+
+/** What the tray is doing about the update, when that is more than the buttons say, and when an update installs by itself. */
 function UpdateNotice({
   state,
+  updateKnown,
+  automatic,
   restartSent,
 }: {
   state: UpdateStateOut;
+  /** A newer version is known of, downloaded or not. */
+  updateKnown: boolean;
+  /** Weir downloads and installs updates by itself. */
+  automatic: boolean;
   restartSent: boolean;
 }) {
   if (state.tray_running === false) {
@@ -81,7 +91,9 @@ function UpdateNotice({
             Update ready to install{versionSuffix(state)}
           </p>
           <p className="mt-0.5 text-xs text-mm-text3">
-            The update has been downloaded. Restart Weir to apply it.
+            {automatic
+              ? `Weir ${INSTALLS_WHEN_IDLE}. To install it now, press Restart and apply.`
+              : "The update has been downloaded. Restart Weir to apply it."}
           </p>
           {restartSent ? (
             <p
@@ -103,6 +115,11 @@ function UpdateNotice({
         <p className="mm-status-text text-sm font-semibold">
           Downloading the update{versionSuffix(state)}
         </p>
+        {automatic ? (
+          <p className="mt-0.5 text-xs text-mm-text3">
+            Once it is downloaded, Weir {INSTALLS_WHEN_IDLE}.
+          </p>
+        ) : null}
       </div>
     );
   }
@@ -111,6 +128,13 @@ function UpdateNotice({
       <div className="mm-update-ready" data-status="broken" role="alert">
         <p className="mm-status-text text-sm font-semibold">{state.failure}</p>
       </div>
+    );
+  }
+  if (automatic && updateKnown) {
+    return (
+      <p className="mm-quiet-note mb-3" data-testid="update-installs-by-itself">
+        Weir downloads this update by itself, then {INSTALLS_WHEN_IDLE}.
+      </p>
     );
   }
   return null;
@@ -122,6 +146,9 @@ function UpdateNotice({
  */
 export function UpdateActions({ status }: { status: UpdateStatus }) {
   const state = useUpdateStateQuery(true).data;
+  const settings = useUpdateSettingsQuery(true).data;
+  const automatic =
+    settings?.check_for_updates === true && settings.mode === "Auto";
   const check = useCheckUpdateMutation();
   const download = useDownloadUpdateMutation();
   const apply = useApplyUpdateMutation();
@@ -155,7 +182,17 @@ export function UpdateActions({ status }: { status: UpdateStatus }) {
 
   return (
     <div className="mt-3" data-testid="suite-settings-update-actions">
-      {state ? <UpdateNotice state={state} restartSent={restartSent} /> : null}
+      {state ? (
+        <UpdateNotice
+          state={state}
+          updateKnown={
+            status.status === "update_available" ||
+            Boolean(state.pending_version)
+          }
+          automatic={automatic}
+          restartSent={restartSent}
+        />
+      ) : null}
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

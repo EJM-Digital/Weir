@@ -63,9 +63,18 @@ public sealed class UpdateStatusReader
         {
             var release = await _releases.FetchLatestAsync(currentVersion, cancellationToken).ConfigureAwait(false);
             Interlocked.Exchange(ref _lastIssue, null);
-            return release is null
-                ? NotPublished(currentVersion, installType)
-                : UpdateStatus.FromRelease(currentVersion, installType, release);
+            if (release is null)
+            {
+                return NotPublished(currentVersion, installType);
+            }
+
+            var status = UpdateStatus.FromRelease(currentVersion, installType, release);
+            if (WireConvert.Str(status["status"]) == "update_available")
+            {
+                AskTrayToTake(release.Version);
+            }
+
+            return status;
         }
         catch (ReleaseFetchException exception) when (exception.RateLimit is { } limit)
         {
@@ -89,6 +98,19 @@ public sealed class UpdateStatusReader
             var reason = ReasonFor(exception);
             _logger.Log(LevelFor(reason), "Update check failed: {Reason} ({Detail})", reason, exception.Message);
             return UpdateStatus.Unavailable(currentVersion, installType, "unavailable", $"Could not check for updates right now. {reason}");
+        }
+    }
+
+    // The update is there to be told of whether or not the tray could be asked, and the tray looks by itself on the hour as well.
+    private void AskTrayToTake(string version)
+    {
+        try
+        {
+            _files.AskTrayToTake(version);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            _logger.LogWarning(exception, "Weir {Version} is out, but the Weir tray could not be asked to fetch it now. It will find it at its own next check.", version);
         }
     }
 

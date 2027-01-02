@@ -20,6 +20,7 @@ type Step = {
 
 const mocks = vi.hoisted(() => ({
   useUpdateStateQuery: vi.fn(),
+  useUpdateSettingsQuery: vi.fn(),
   useCheckUpdateMutation: vi.fn(),
   useDownloadUpdateMutation: vi.fn(),
   useApplyUpdateMutation: vi.fn(),
@@ -28,6 +29,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("../../../../lib/settings/queries", () => ({
   useUpdateStateQuery: () => mocks.useUpdateStateQuery(),
+  useUpdateSettingsQuery: () => mocks.useUpdateSettingsQuery(),
   useCheckUpdateMutation: () => mocks.useCheckUpdateMutation(),
   useDownloadUpdateMutation: () => mocks.useDownloadUpdateMutation(),
   useApplyUpdateMutation: () => mocks.useApplyUpdateMutation(),
@@ -71,6 +73,12 @@ function tray(overrides: Partial<UpdateStateOut> = {}) {
   });
 }
 
+function mode(chosen: string, checkForUpdates = true) {
+  mocks.useUpdateSettingsQuery.mockReturnValue({
+    data: { mode: chosen, check_for_updates: checkForUpdates },
+  });
+}
+
 describe("UpdateActions", () => {
   let check: Step;
   let download: Step;
@@ -92,6 +100,7 @@ describe("UpdateActions", () => {
       },
     );
     tray();
+    mode("DownloadOnly");
   });
 
   afterEach(() => {
@@ -334,6 +343,64 @@ describe("UpdateActions", () => {
 
         expect(apply.reset).not.toHaveBeenCalled();
       });
+    });
+  });
+
+  describe("when updates install by themselves", () => {
+    const AVAILABLE: UpdateStatus = { ...STATUS, status: "update_available" };
+    const note = () => screen.queryByTestId("update-installs-by-itself");
+
+    it("says an update that was just found downloads and installs without a click", () => {
+      mode("Auto");
+      render(<UpdateActions status={AVAILABLE} />);
+
+      expect(note()).toHaveTextContent(
+        "Weir downloads this update by itself, then installs it and restarts once it has been idle for 5 minutes.",
+      );
+    });
+
+    it("says so for one the tray found, and nothing when there is no update", () => {
+      mode("Auto");
+      tray({ pending_version: "1.1.0" });
+      const { unmount } = render(<UpdateActions status={STATUS} />);
+      expect(note()).not.toBeNull();
+      unmount();
+
+      tray();
+      render(<UpdateActions status={STATUS} />);
+      expect(note()).toBeNull();
+    });
+
+    it("promises nothing in another mode, with checking off or before the choice is known", () => {
+      for (const choose of [
+        () => mode("DownloadOnly"),
+        () => mode("NotifyOnly"),
+        () => mode("Auto", false),
+        () => mocks.useUpdateSettingsQuery.mockReturnValue({}),
+      ]) {
+        choose();
+        const { unmount } = render(<UpdateActions status={AVAILABLE} />);
+        expect(note()).toBeNull();
+        unmount();
+      }
+    });
+
+    it("says while it downloads, and once it has, when it installs", () => {
+      mode("Auto");
+      tray({ state: "downloading", pending_version: "1.1.0" });
+      const { unmount } = render(<UpdateActions status={AVAILABLE} />);
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Once it is downloaded, Weir installs it and restarts once it has been idle for 5 minutes.",
+      );
+      unmount();
+
+      tray({ downloaded: true, pending_version: "1.1.0" });
+      render(<UpdateActions status={AVAILABLE} />);
+      expect(
+        screen.getByText(
+          "Weir installs it and restarts once it has been idle for 5 minutes. To install it now, press Restart and apply.",
+        ),
+      ).toBeInTheDocument();
     });
   });
 });
