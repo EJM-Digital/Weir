@@ -44674,7 +44674,7 @@
     {
       "id": "web-system.backups-tab.backup-folder-path-and-keeps-the-latest-5-shown",
       "area": "web-system",
-      "behaviour": "Backup folder path and \"Keeps the latest 5\" shown",
+      "behaviour": "Backup folder path and \"Keeps the latest 5 you make and 5 scheduled\" shown",
       "kind": "screen action",
       "severity": "low",
       "touches": "none",

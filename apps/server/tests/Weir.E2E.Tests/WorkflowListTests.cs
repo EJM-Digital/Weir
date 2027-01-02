@@ -58,7 +58,7 @@ public sealed class WorkflowListTests(E2EServer server) : E2ETestBase(server)
             await Expect(animeRow.Locator("[data-col=workflow]")).ToContainTextAsync("TV episodes");
             await Expect(animeRow.Locator("[data-col=workflow]")).Not.ToContainTextAsync("in progress");
             await Expect(animeRow.Locator("[data-col=watches]")).ToHaveTextAsync("Not watching a folder");
-            await Expect(animeRow.Locator("[data-col=cleans]")).ToHaveTextAsync("Cleans in place");
+            await Expect(animeRow.Locator("[data-col=cleans]")).ToHaveTextAsync("Not set up");
             await Expect(animeRow.Locator("[data-col=rules]")).ToHaveTextAsync(await DefaultProfileNameAsync(admin, anime));
 
             // Weir will not keep a watched folder with nowhere to write, and says why in the editor.

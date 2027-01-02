@@ -38,6 +38,10 @@ const checkAgain = { mutate: vi.fn(), isPending: false };
 const removalPending = { options: false, forgetting: false };
 let fits = Number.MAX_SAFE_INTEGER;
 
+let healthRows: unknown[] = [];
+vi.mock("./use-health", () => ({
+  useHealth: () => ({ workflows: healthRows }),
+}));
 vi.mock("./fit-rows", () => ({
   useFittingRows: () => [{ current: null }, fits],
 }));
@@ -149,6 +153,7 @@ beforeEach(() => {
   rejectedAgain.mockReset();
   handedOffNote.mockReset().mockReturnValue(null);
   fits = Number.MAX_SAFE_INTEGER;
+  healthRows = [];
   readiness.worker_health = [];
   failedJobs.jobs = [];
   needFiles.files = [];
@@ -453,6 +458,25 @@ describe("the Needs you panel when something does", () => {
 
     expect(within(panel).getByText("1 to look at")).toBeInTheDocument();
     expect(panel).toHaveTextContent("1 thing to fix in Weir");
+  });
+
+  it("lists a workflow whose folders Health says need a fix", () => {
+    healthRows = [
+      {
+        workflow: { id: 4, name: "Films" },
+        verdict: { readiness: "needs_attention" },
+        why: "The watched folder does not exist.",
+      },
+    ];
+    renderPanel();
+
+    expect(screen.getByText("Films needs a fix")).toBeInTheDocument();
+    expect(
+      screen.getByText("The watched folder does not exist."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: /Open workflows/ }),
+    ).toHaveAttribute("href", "/setup/workflows");
   });
 
   it("links a problem with Weir itself to where it is fixed", () => {

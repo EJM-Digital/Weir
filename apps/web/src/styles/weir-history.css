@@ -236,8 +236,10 @@
   color: var(--mm-accent-bright);
 }
 
-/* The quiet outcome's grey is too faint on the chosen row's lighter ground. */
-.mm-history-table tr.is-selected .mm-history-what[data-status="idle"] {
+/* Grey and blue words are too faint on the chosen row's ground; the dot keeps the colour. */
+.mm-history-table
+  tr.is-selected
+  .mm-history-what:is([data-status="idle"], [data-status="doing"]) {
   color: var(--mm-text1);
 }
 

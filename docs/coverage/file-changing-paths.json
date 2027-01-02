@@ -171,6 +171,6 @@
     { "file": "Weir.Infrastructure/Runtime/SystemServices.cs", "calls": 2, "paths": ["weir-own-files"] },
     { "file": "Weir.Infrastructure/Runtime/TrayPauseRequestWatcher.cs", "calls": 1, "paths": ["weir-own-files"] },
     { "file": "Weir.Infrastructure/Runtime/TrayUpdateBackupWatcher.cs", "calls": 2, "paths": ["weir-own-files"] },
-    { "file": "Weir.Infrastructure/Settings/ConfigurationBackups.cs", "calls": 2, "paths": ["weir-own-files"] }
+    { "file": "Weir.Infrastructure/Settings/ConfigurationBackups.cs", "calls": 3, "paths": ["weir-own-files"] }
   ]
 }

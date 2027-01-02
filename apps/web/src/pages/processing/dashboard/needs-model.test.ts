@@ -69,7 +69,7 @@ const healthy = {
 
 describe("a workflow whose folders need a fix", () => {
   const row = (
-    readiness: "needs_attention" | "unverified" | null,
+    readiness: "needs_attention" | "not_verified" | null,
     why: string | null,
   ) => ({
     workflow: { id: 4, name: "Films" },
@@ -94,10 +94,10 @@ describe("a workflow whose folders need a fix", () => {
     ]);
   });
 
-  it("is not one that is only unverified, still being checked, or has nothing to say", () => {
+  it("is not one that is only not verified, still being checked, or has nothing to say", () => {
     expect(
       workflowProblems([
-        row("unverified", "Weir could not ask Radarr."),
+        row("not_verified", "Weir could not ask Radarr."),
         row(null, null),
         row("needs_attention", null),
       ]),

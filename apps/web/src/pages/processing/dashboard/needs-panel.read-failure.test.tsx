@@ -18,6 +18,8 @@ import {
 } from "../../../test/stub-weir-api";
 import { NeedsPanel } from "./needs-panel";
 
+vi.mock("./use-health", () => ({ useHealth: () => ({ workflows: [] }) }));
+
 const FILES = "GET /api/v1/processing/files";
 
 let api: StubbedApi;

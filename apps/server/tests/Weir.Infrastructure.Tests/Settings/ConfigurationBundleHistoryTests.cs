@@ -128,6 +128,20 @@ public sealed class ConfigurationBundleHistoryTests : IDisposable
     }
 
     [Fact]
+    public async Task A_backup_without_the_dates_its_rules_were_made_finds_them_by_name()
+    {
+        var backup = await BuildAsync();
+        var rules = Rows(backup, "rule_sets").ToList();
+        rules[0].Remove("created_at");
+        var before = await CountAsync("SELECT sum(id) FROM rule_sets");
+
+        await ApplyAsync(backup);
+
+        Assert.Equal(rules.Count, await CountAsync("SELECT count(*) FROM rule_sets"));
+        Assert.Equal(before, await CountAsync("SELECT sum(id) FROM rule_sets"));
+    }
+
+    [Fact]
     public async Task A_workflow_with_files_still_queued_is_not_taken_away_and_nothing_changes()
     {
         var backup = await BuildAsync();
