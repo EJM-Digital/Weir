@@ -2,7 +2,7 @@
   "app": "deluno",
   "version": "1.0.0-rc.30.35",
   "state": "real-failed-unreadable",
-  "recordedAt": "2026-11-07T01:12:47.177Z",
+  "recordedAt": "2027-01-02T05:38:33.174Z",
   "note": "A release whose film is a file of zero bytes, handed to Weir by a real Deluno: Weir cannot read it and reports it failed. The hand-off, Deluno's questions about it, Weir's report and Deluno's reply, as the proxy between them saw it.",
   "exchanges": [
     {
@@ -10,14 +10,14 @@
         "method": "POST",
         "path": "/api/v1/intake/webhook/deluno",
         "headers": {
-          "idempotency-key": "01a1b380ea26762d8c656b65d16bd6c7:1794012932646",
+          "idempotency-key": "01a2d4d8608f737d824164c5ba9c7560:1798867280015",
           "x-webhook-secret": "<scrubbed>",
           "content-type": "application/json; charset=utf-8"
         },
         "body": {
           "eventType": "deluno.processor-handoff",
-          "handoffId": "01a1b380ea26762d8c656b65d16bd6c7",
-          "libraryId": "01a1b37e32b37cd29e21c69d7a027d5e",
+          "handoffId": "01a2d4d8608f737d824164c5ba9c7560",
+          "libraryId": "01a2d4d5a7057177b0650f31db946320",
           "mediaType": "movies",
           "sourcePath": "/downloads/completed/Movies/ScnFail.2020.1080p.WEB-DL.x264-WEIR",
           "releaseName": "ScnFail.2020.1080p.WEB-DL.x264-WEIR",
@@ -46,6 +46,31 @@
     },
     {
       "request": {
+        "method": "GET",
+        "path": "/api/v1/intake/handoffs/deluno/01a2d4d8608f737d824164c5ba9c7560",
+        "headers": {
+          "x-webhook-secret": "<scrubbed>"
+        }
+      },
+      "reply": {
+        "status": 200,
+        "headers": {
+          "content-type": "application/json"
+        },
+        "body": {
+          "handoffId": "01a2d4d8608f737d824164c5ba9c7560",
+          "state": "queued",
+          "queuePosition": null,
+          "scheduledFor": null,
+          "lastChangedUtc": "2027-01-02T05:22:20Z",
+          "outputPath": null,
+          "outputFiles": null,
+          "message": "Weir can't read this file yet. It may still be arriving, so Weir will look again later."
+        }
+      }
+    },
+    {
+      "request": {
         "method": "POST",
         "path": "/api/integrations/processors/events",
         "headers": {
@@ -53,10 +78,10 @@
           "content-type": "application/json"
         },
         "body": {
-          "handoffId": "01a1b380ea26762d8c656b65d16bd6c7",
+          "handoffId": "01a2d4d8608f737d824164c5ba9c7560",
           "status": "failed",
           "processorName": "Weir",
-          "libraryId": "01a1b37e32b37cd29e21c69d7a027d5e",
+          "libraryId": "01a2d4d5a7057177b0650f31db946320",
           "releaseName": "ScnFail.2020.1080p.WEB-DL.x264-WEIR",
           "message": "Weir can't read this file yet. It may still be arriving, so Weir will look again later.",
           "disposition": "held",
@@ -71,8 +96,8 @@
         },
         "body": {
           "status": "failed",
-          "handoffId": "01a1b380ea26762d8c656b65d16bd6c7",
-          "activityId": "01a1b381afc270b480bd5d567b47440c",
+          "handoffId": "01a2d4d8608f737d824164c5ba9c7560",
+          "activityId": "01a2d4d94d6c7476898e1261eaa7d564",
           "importJobId": null
         }
       }

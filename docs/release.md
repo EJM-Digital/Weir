@@ -50,7 +50,7 @@ never changes. Cutting a release is:
    `node scripts/check-recorded-freshness.mjs` reads the newest line of `CHANGELOG.md` (the release's, once this PR has added it),
    and the release's `validate` job runs it again with the tag. When it fails, run **Record Deluno and Weir** on GitHub
    (`gh workflow run record-deluno.yml --ref main -f images=pinned -f compare=true`, about 25 minutes), copy the artifact's
-   `real-*.json` in as `apps/server/tests/fixtures/recorded/deluno-side/README.md` describes, run `node scripts/check-recorded-manifest.mjs --write`, and
+   `real-*.json` in as `apps/server/tests/fixtures/recorded/deluno-side/README.md` describes, run `node scripts/check-recorded-manifest.mjs --write --root apps/server/tests/fixtures/recorded/deluno-side`, and
    set the build in `apps/server/tests/fixtures/recorded/weir-builds-recorded.json`. The same goes for the databases and backups of published
    releases: `node scripts/check-release-fixtures.mjs` says which are missing, and **Release fixtures** makes them
    (`gh workflow run release-fixtures.yml --ref main -f versions="<the last release>"`). Start both as soon as a release is out,

@@ -2,7 +2,7 @@
   "app": "deluno",
   "version": "1.0.0-rc.30.35",
   "state": "real-stop-waiting",
-  "recordedAt": "2026-11-07T01:12:47.177Z",
+  "recordedAt": "2027-01-02T05:38:33.174Z",
   "note": "A release handed to Weir by a real Deluno while Weir was paused, and then dropped by a person pressing Stop waiting in Deluno: Deluno's questions while it waited, its request that Weir drop the hand-off and Weir's answer, as the proxy between them saw it.",
   "exchanges": [
     {
@@ -10,18 +10,18 @@
         "method": "POST",
         "path": "/api/v1/intake/webhook/deluno",
         "headers": {
-          "idempotency-key": "01a1b383ab5971b88588bf8f0821d31c:1794013113177",
+          "idempotency-key": "01a2d4db22d5752ea90a2fe0d056cb21:1798867460821",
           "x-webhook-secret": "<scrubbed>",
           "content-type": "application/json; charset=utf-8"
         },
         "body": {
           "eventType": "deluno.processor-handoff",
-          "handoffId": "01a1b383ab5971b88588bf8f0821d31c",
-          "libraryId": "01a1b37e32b37cd29e21c69d7a027d5e",
+          "handoffId": "01a2d4db22d5752ea90a2fe0d056cb21",
+          "libraryId": "01a2d4d5a7057177b0650f31db946320",
           "mediaType": "movies",
           "sourcePath": "/downloads/completed/Movies/ScnStop.2020.1080p.WEB-DL.x264-WEIR",
           "releaseName": "ScnStop.2020.1080p.WEB-DL.x264-WEIR",
-          "queueItemId": "536294ec381301aaa0492d670c17bfec6a06bc50",
+          "queueItemId": "964f63ed633a3fb8cb63fe75da2f56b84fe01d7e",
           "callbackPath": "/api/integrations/processors/events",
           "title": "ScnStop",
           "year": 2020,
@@ -47,7 +47,7 @@
     {
       "request": {
         "method": "DELETE",
-        "path": "/api/v1/intake/handoffs/deluno/01a1b383ab5971b88588bf8f0821d31c",
+        "path": "/api/v1/intake/handoffs/deluno/01a2d4db22d5752ea90a2fe0d056cb21",
         "headers": {
           "x-webhook-secret": "<scrubbed>"
         }
