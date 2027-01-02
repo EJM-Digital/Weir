@@ -524,6 +524,39 @@
         "suite_settings": 1,
         "users": 1
       }
+    },
+    {
+      "version": "1.0.0",
+      "image_digest": "sha256:60b7f3b377f8fa9ed7e1defee4485c02d625cee234bfd767925041244b58721d",
+      "schema_revision": "0087_recovery_codes",
+      "sha256": "0fdae6d2eac8495c48a0064ac3122130346e495e18de690c58a34ab52e935f97",
+      "rows": {
+        "activity_events": 10,
+        "arr_library_operator_settings": 1,
+        "artwork_files": 2,
+        "artwork_lookups": 2,
+        "file_logs": 2,
+        "files": 2,
+        "handbacks": 1,
+        "jobs": 5,
+        "libraries": 4,
+        "library_file_facets": 10,
+        "library_file_probes": 2,
+        "library_files": 2,
+        "library_folders": 1,
+        "library_manager_links": 1,
+        "media_manager_connections": 1,
+        "media_manager_handoff_targets": 2,
+        "media_manager_handoffs": 2,
+        "notification_channels": 1,
+        "operator_settings": 1,
+        "recovery_codes": 10,
+        "rule_sets": 3,
+        "schema_version": 1,
+        "server_starts": 1,
+        "suite_settings": 1,
+        "users": 1
+      }
     }
   ]
 }
