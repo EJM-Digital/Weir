@@ -58,7 +58,7 @@ public sealed class IntakeCallerGoneApiTests : IAsyncLifetime, IDisposable
         Assert.NotEqual(HttpStatusCode.InternalServerError, response.StatusCode);
         Assert.DoesNotContain(_logger.Entries, entry => entry.Level >= LogLevel.Warning && entry.Message.Contains("Unhandled", StringComparison.Ordinal));
         var left = Assert.Single(_logger.Entries, entry => entry.Message.StartsWith("Request abandoned by the client", StringComparison.Ordinal));
-        Assert.Equal(LogLevel.Debug, left.Level);
+        Assert.Equal(LogLevel.Information, left.Level);
         Assert.Contains("route=/intake/webhook/{source_key}", left.Message, StringComparison.Ordinal);
     }
 
