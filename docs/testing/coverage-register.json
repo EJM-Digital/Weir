@@ -56950,6 +56950,25 @@
       }
     },
     {
+      "id": "web-routes.components-shell-header-version.header-version",
+      "area": "web-routes",
+      "behaviour": "The main page shows Weir's version beside its title, and it opens About",
+      "kind": "screen action",
+      "severity": "medium",
+      "touches": "none",
+      "required": "inproc",
+      "proofs": [
+        {
+          "type": "vitest",
+          "file": "apps/web/src/components/shell/header-version.test.tsx",
+          "name": "is the one that is running, and leads to About"
+        }
+      ],
+      "covers": [
+        "action:apps/web/src/components/shell/header-version.tsx#header-version"
+      ]
+    },
+    {
       "id": "web-routes.components-shell-shell-header.shell-nav-toggle",
       "area": "web-routes",
       "behaviour": "The control shell-nav-toggle in components/shell/shell-header.tsx does what its label says",
