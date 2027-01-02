@@ -225,6 +225,6 @@ test("the gate refuses a shipped change with the usual message and the reason", 
   const y = commit({ "apps/server/src/Weir.Core/Plan.cs": "b" }, "code");
   const verdict = gate({ tag: "v1.0.0-rc.18", head: y, git, byCommit: { [x]: [status()] } });
   assert.equal(verdict.passed, false);
-  assert.match(verdict.err, /This commit has no passing golden-path run\. Run Weir's scenario suite on this exact build/);
+  assert.match(verdict.err, /This commit has no passing golden-path run\. Run Weir's installer check on this exact build/);
   assert.match(verdict.err, /1 file that ships changed/);
 });

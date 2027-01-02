@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-// Release gate: refuse to publish any tag, a release candidate included, unless Weir's scenario suite has passed on
+// Release gate: refuse to publish any tag, a release candidate included, unless Weir's installer check has passed on
 // the exact commit the tag points at. There is no pass-through for a release candidate and no waiver: a release is
 // proven before its tag, never after it (the owner, 11 Oct 2026, #954; the pass-through added in #907 is gone). The one
 // exception is OWNER_DECISIONS below: a single named version the owner chose to release without the run.
 //
 // The proof (docs/release.md, "Proof before tagging") is a run of the real product on a clean machine, installed from
-// that commit's own build: scripts/scenarios/Invoke-WeirScenarios.ps1 on the golden VM. A passing run records its
+// that commit's own build: scripts/scenarios/Invoke-InstallerCheck.ps1 (the owner, 2 Jan 2027: GitHub's own tests, which have
+// gates of their own, and this check are enough), or the full suite, Invoke-WeirScenarios.ps1. A passing run records its
 // result as a GitHub commit status on the commit, and a failing run records a failure:
 //
 //   gh api repos/<owner>/<repo>/statuses/<sha> -f state=success -f context=golden-path \
@@ -34,9 +35,9 @@ import { sameShippedFiles } from "./release/shipped-paths.mjs";
 export const GOLDEN_PATH_CONTEXT = "golden-path";
 
 export const NO_PASSING_RUN =
-  "This commit has no passing golden-path run. Run Weir's scenario suite on this exact build (see docs/release.md), then re-run the release.";
+  "This commit has no passing golden-path run. Run Weir's installer check on this exact build (see docs/release.md), then re-run the release.";
 
-// Versions the owner chose to release without a scenario-suite run, each by name with what was done instead. An entry
+// Versions the owner chose to release without a run at all, each by name with what was done instead. An entry
 // covers that exact version only, never records a pass, and does not cover a run that failed. Only the owner adds one.
 export const OWNER_DECISIONS = Object.freeze({
   "1.0.0": Object.freeze({
@@ -153,7 +154,7 @@ export function runGate({ tag, repository, sha, statusesOf = listStatuses, git =
   const version = releaseVersion(tag);
   if (!repository) throw new Error("GITHUB_REPOSITORY must be set.");
   if (!/^[0-9a-f]{40}$/.test(sha ?? "")) throw new Error(`Not a full commit SHA: ${sha}`);
-  log(`Release gate: Weir's scenario suite must already have passed on ${sha} before ${version} ships.`);
+  log(`Release gate: Weir's installer check must already have passed on ${sha} before ${version} ships. GitHub's own tests have gates of their own.`);
 
   const found = findGoldenPathPass({ sha, version, listStatuses: (commit) => statusesOf(repository, commit), git });
   if (found.ok) {
@@ -172,7 +173,7 @@ export function runGate({ tag, repository, sha, statusesOf = listStatuses, git =
   // Only a missing run is covered: a run that was made and did not pass is still the answer.
   const decision = Object.hasOwn(OWNER_DECISIONS, version) ? OWNER_DECISIONS[version] : null;
   if (decision && !found.failed) {
-    log(`NOT RUN, allowed for ${version} only: the owner decided on ${decision.decided} to release it without the scenario suite.`);
+    log(`NOT RUN, allowed for ${version} only: the owner decided on ${decision.decided} to release it without a recorded run.`);
     log(`  Tested instead: ${decision.instead}`);
     return true;
   }

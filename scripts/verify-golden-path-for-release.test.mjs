@@ -68,7 +68,7 @@ test("other contexts never hide the golden-path status", () => {
 test("the refusal tells the operator what to do", () => {
   assert.equal(
     NO_PASSING_RUN,
-    "This commit has no passing golden-path run. Run Weir's scenario suite on this exact build (see docs/release.md), then re-run the release.",
+    "This commit has no passing golden-path run. Run Weir's installer check on this exact build (see docs/release.md), then re-run the release.",
   );
 });
 
@@ -132,6 +132,15 @@ test("a release candidate with a passing record goes ahead, and the verdict name
   assert.match(verdict.out, /Evidence: https:\/\/example\.test\/run/);
 });
 
+test("what Invoke-InstallerCheck.ps1 records is a pass for its version, and a failed check is not", () => {
+  const passed = gate("v1.0.1", [status({ description: "Installer check passed: 8 of 8, 1.0.1+abc1234" })]);
+  assert.equal(passed.passed, true);
+  assert.match(passed.out, /Installer check passed: 8 of 8/);
+  const failed = gate("v1.0.1", [status({ state: "failure", description: "Installer check failed: 7 of 8, 1.0.1+abc1234" })]);
+  assert.equal(failed.passed, false);
+  assert.match(failed.err, /7 of 8/);
+});
+
 test("a stable release is judged the same way as a release candidate", () => {
   assert.equal(gate("v1.0.1", []).passed, false);
   assert.equal(gate("v1.0.1", [status()]).passed, true);
@@ -154,7 +163,7 @@ test("the owner's decision does not cover a run that was made and failed", () =>
 
 test("the gate says nothing is waived: it names the tag's version and the commit it judges", () => {
   const verdict = gate("v1.0.0-rc.14", [status()]);
-  assert.match(verdict.out, /scenario suite must already have passed on a{40} before 1\.0\.0-rc\.14 ships/);
+  assert.match(verdict.out, /installer check must already have passed on a{40} before 1\.0\.0-rc\.14 ships/);
 });
 
 test("a tag that is not a release tag, a missing repository or a short SHA stops the gate", () => {

@@ -111,7 +111,7 @@ A weekly workflow (`scenarios-drift.yml`, not built yet) starts, for each pinned
 
 ## Retirement: twice green in CI
 
-A scenario is **green twice** when it passed in two CI runs on `main`, on different commits, with no failing run of it in between. `homes.json` records the state of each scenario: `to-port`, `ported` (runs in CI) and `green-twice`. The VM suite stays the release gate until **every** scenario is `green-twice` and the release checks (`verify-golden-path-for-release.mjs`, `docs/release.md`) have switched to the CI record; then the VM suite is retired. A scenario that fails in CI after it was green twice goes back to `ported`, and the release waits for it.
+A scenario is **green twice** when it passed in two CI runs on `main`, on different commits, with no failing run of it in between. `homes.json` records the state of each scenario: `to-port`, `ported` (runs in CI) and `green-twice`. **The owner settled the gate on 2 Jan 2027:** CI plus the installer check on the exact build (`docs/release.md`, "Proof before tagging") is enough for a release, and the full VM suite is no longer required. The plan had been that the VM suite stays the release gate until **every** scenario is `green-twice` and the release checks (`verify-golden-path-for-release.mjs`, `docs/release.md`) have switched to the CI record; then the VM suite is retired. A scenario that fails in CI after it was green twice goes back to `ported`, and the release waits for it.
 
 ## The first shard: built in this change
 
