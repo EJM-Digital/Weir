@@ -265,7 +265,18 @@ internal sealed class StartRig : IDisposable
         try
         {
             using var process = Process.GetProcessById(pid);
-            process.Kill(entireProcessTree: true);
+            try
+            {
+                process.Kill(entireProcessTree: true);
+            }
+            catch (AggregateException refused) when (refused.InnerExceptions.All(inner => inner is System.ComponentModel.Win32Exception or InvalidOperationException))
+            {
+                // Windows answers "Access is denied" for one that is already closing. One that stays is a failed clean-up.
+                if (!process.WaitForExit(TimeSpan.FromSeconds(10)))
+                {
+                    throw;
+                }
+            }
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
